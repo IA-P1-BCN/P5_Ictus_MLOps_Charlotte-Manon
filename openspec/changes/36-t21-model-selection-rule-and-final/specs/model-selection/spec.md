@@ -16,6 +16,10 @@ The README SHALL state the rule used to choose the final model, based on validat
 - **WHEN** the runs are ranked
 - **THEN** the model with the highest validation recall among those with precision at least the floor wins, ties broken by AUC-PR
 
+#### Scenario: Tuned runs compete
+- **WHEN** the Optuna runs (T22) exist
+- **THEN** the best tuned run is ranked with the five base runs by the same rule, so a tuned model can become the final one
+
 #### Scenario: Nobody meets the floor
 - **WHEN** no run reaches the precision floor
 - **THEN** the README says so and the floor is discussed instead of silently lowered

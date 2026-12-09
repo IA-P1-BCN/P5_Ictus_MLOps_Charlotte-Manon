@@ -20,6 +20,14 @@ Every run SHALL log the same metric names.
 - **WHEN** the helper is used with a scikit-learn model and with a Keras model
 - **THEN** both appear with the same keys
 
+#### Scenario: Metrics at the validation threshold
+- **WHEN** a run logs recall, precision and F1
+- **THEN** they are computed at the run's stored validation threshold, and that threshold is logged as a parameter
+
+#### Scenario: Package built by T20
+- **WHEN** a run logs its model package
+- **THEN** the helper calls the T20 packaging function instead of building its own
+
 ### Requirement: Test set protected
 Routine runs SHALL NOT log test-set metrics.
 

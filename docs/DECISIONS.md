@@ -140,11 +140,13 @@ Manon is already on the EDA; Charlotte starts with the split and the preprocessi
 |---|---|---|
 | Data | T05-T06 EDA | T07 split, T08 `build_preprocessor()` pipeline |
 | Models | T10-T12 LR, RF, CV; T14 imbalance + threshold; T16 comparison | T13 Keras network; T15 loss curves |
-| MLOps | T19 five runs; T22 Optuna | T17 MLflow server; T18 logging helper; T20 model package |
+| MLOps | T19 five runs; T22 Optuna | T18 logging helper; T20 model package |
 | Evaluation | T23 test evaluation; T24 importance; T25 report | T21 selection rule (shared) |
 | App | T28 Streamlit; T29 endpoint tests | T26 API skeleton; T27 `/predict` |
-| Infra (all Docker and database, done early) | | T17 MLflow server; T30 Docker/compose; T31-T32 PostgreSQL + persistence; T33 Render |
+| Infra (all Docker and database, done early) | | T17 MLflow server; T30 Dockerfiles + api service in compose (postgres + mlflow come with T17, streamlit joins once T28 exists); T31-T32 PostgreSQL + persistence; T33 Render |
 | Docs | T34 README | T35-T36 clean-clone test and demo (shared) |
+
+Order rules: T20 (package) comes before T18 (helper calls it) and T19; T21 selection ranks the Optuna run (T22) with the base runs.
 
 Hand-offs between us: T08 (Charlotte) unblocks Manon's baselines; T09 contracts are written together; T20 (Charlotte) feeds Manon's T28.
 
