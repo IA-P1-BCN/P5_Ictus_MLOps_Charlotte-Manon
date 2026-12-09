@@ -148,7 +148,7 @@ Principle: whoever owns a chain owns its upstream step; hand-offs happen at stab
 
 Order rules: T20 (package) comes before T18 (helper calls it) and T19; T21 selection ranks the Optuna run (T22) with the base runs.
 
-Hand-offs between us: T09 contracts are written first, together; T09 contracts are written together; T20 (Charlotte) feeds Manon's T28.
+Hand-offs between us: T09 contracts are written first, together; T20 (Charlotte) feeds Manon's T28.
 
 Three contracts to agree on first so we do not block each other:
 1. **Preprocessing/split contract**: `build_preprocessor()` and the saved split files (Charlotte).
