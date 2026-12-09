@@ -1,0 +1,172 @@
+# P5 Ictus MLOps — Team decisions (draft for Manon's review)
+
+Status: **proposed by Charlotte, confirmed jointly with Manon on 2026-12-09, with the amendments of §4b (EDA decisions) and the notes marked "(amended)".**
+
+Deadlines: **delivery Thursday 17 Dec 2026, 23:59** · **presentation Friday 18 Dec 2026**.
+Scope: **all levels** (essential + medium + advanced).
+
+---
+
+## 1. Kanban and organisation (same as project 64 "P4_Data_Automation")
+
+Board: https://github.com/orgs/IA-P1-BCN/projects/78 · Repo: `IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon`
+
+| Topic | Decision |
+|---|---|
+| Status columns | `User Stories`, `📥 Inbox`, `Backlog`, `In progress`, `In review`, `Done` (project 78 currently has different ones: will be changed) |
+| Issue naming | English. User stories: `[US] ...`. Tickets: `T01 - ...` numbered. Extras: `[Extra]` |
+| Labels | Copy the P4 labels (`user-story`, `milestone`, `pairing`, `blocker`, `extra`, `handoff`, `must fix`, `discuss`, `minor`, `docker`, `documentation`, ...) + ML labels: `eda`, `model`, `mlflow`, `api`, `frontend`, `db`, `report` |
+| Level (instead of Priority) | One label per level, applied on **every** issue: `level-essential` (green), `level-medium` (yellow), `level-advanced` (orange) |
+| Size | Field `Size` (XS..XL) filled on every ticket |
+| Milestones | 5 real GitHub Milestones = the 5 milestones of the briefing, with due dates |
+| Handoff | Same process as P4: one `handoff` issue per action point for the teammate (`must fix` / `discuss` / `minor`) |
+| Creation | Claude drafts user stories + tickets first, **both validate**, then issues are created |
+
+## 2. Git and quality
+
+- Branches: `main` + `dev` protected. Work in `feat/T12-short-name` branches from `dev`, PR to `dev`. Never commit on `dev`/`main`.
+- Every PR is reviewed by the **other** person (1 approval) + PR template.
+- Conventional Commits. Commits balanced between both: the history is graded per person.
+- GitHub Actions CI: `pytest` + `ruff check` required to merge (as T80/T80b in P4).
+- `nbstripout` pre-commit so notebooks do not pollute diffs. (amended) Notebooks are committed stripped; the executed EDA is exported as HTML to `reports/` (and key charts to `reports/figures/`) so reviewers see the evidence without running it.
+- (amended) Branch names carry the board ticket: `feat/T##-short-name` (the EDA branch `docs/eda-first-review` is renamed once its ticket exists).
+- TDD: tests before code (preprocessing and endpoint).
+
+## 3. Environment
+
+- Python **3.12** (pin `requires-python = ">=3.12,<3.13"`), **uv** + `back/pyproject.toml` + `uv.lock`. (amended) A `requirements.txt` is generated with `uv export` so the briefing is still satisfied; never edited by hand. Notebooks run in the MistLock container (Compose name `mistlock-p5-ictus`), not on the host Python.
+- Keras 3 on TensorFlow (`tensorflow-cpu` if possible, because of Render).
+- `ruff` for lint + format.
+
+## 4. Data and preprocessing
+
+- CSV in `data/` (gitignored). README section + a download script (Google Drive link of the briefing).
+- Split: **60/20/20 train/val/test, stratified, fixed seed (42)**. Test is looked at **once**, for the final model.
+  - Why: with ~5 % positives (~250 of 5110), 20 % test = ~50 positives. Smaller test or val would make recall far too noisy. A fixed seed + saved split keeps both of us comparing the same data.
+  - Baseline cross-validation (`StratifiedKFold`, 5 folds) is done on the **train** part only.
+- (amended) `bmi` nulls (201 rows): median placeholder fitted on train only **plus a `bmi_missing` flag** (`SimpleImputer(strategy="median", add_indicator=True)`). See §4b.
+- Drop `id`; `gender = Other` (1 row) handled as in §4b; one-hot for categoricals, standardisation for numerics.
+- (amended) The whole EDA that looks at the target (stroke rates, correlations, Q3) is redone on the **train** split only.
+- **One** sklearn `ColumnTransformer`/`Pipeline`, saved with joblib, shared by baseline, Keras and the API (avoids data leakage and train/serve mismatch).
+
+## 4b. Preprocessing decisions from the first EDA (`notebooks/01_eda.ipynb`, 2026-12-09)
+
+Evidence is in the notebook (Exploration items 1-9). Numbers are on the full 5,110 rows; they are rechecked on train after the split.
+
+| # | Issue (evidence) | Decision | Why |
+|---|---|---|---|
+| 1 | `bmi` missing for 201 patients (3.93%). Not random: older (median 58 vs 44), hypertension 23.4% vs 9.2%, stroke rate 19.9% vs 4.3%, other variables predict the gap (AUC 0.705) | Median placeholder (train only) + `bmi_missing` 0/1 column. The API must accept a null BMI | Models need a number; the flag carries the information, the placeholder is neutral. Keeps all rows and the 40 strokes in this group |
+| 2 | EDA used all rows, including future test rows | Split first (60/20/20, stratified, seed 42, saved); redo every stroke-related view on train only; descriptive views (counts, missing, outliers) stay | Test is looked at once |
+| 3 | BMI extremes: 110 rows > 47.5, 13 rows >= 60 (max 97.6), 16 minors >= 40 | Keep all values, no cap. If the neural net suffers from the scale, use a robust scaler | No proof they are errors; none of the 13 has a stroke |
+| 4 | Glucose bimodal (clusters near 90 and 200); 627 rows above the IQR fence, stroke rate 13.4% vs 3.7% | Keep values and add a `high_glucose` flag (glucose >= 126 mg/dL, a fixed clinical threshold, not learned from data) | A real group (diabetic range), not outliers; the IQR rule is misleading on a two-humped variable |
+| 5 | `gender = Other`: 1 row (age 26, no stroke) | Set aside before the split (saved separately), excluded from training and from test metrics. The app form offers a "non-binary" option scored from the other variables only. Gender is one-hot **without dropping a baseline column** and `handle_unknown="ignore"`, so an unseen value encodes as all zeros (neutral), not as Female. The set-aside row is used to test the serving path | One row cannot be learned; the API must not break or silently score as Female. Retraining on this category needs labelled data, and the prediction DB stores predictions, not true outcomes: state this limit in the README |
+| 6 | `work_type`: `Never_worked` n = 22 (ages 13-23, 0 strokes); 152 minors with Private/Self-employed/Govt_job | Merge `Never_worked` into `children`. Keep the 152 minors as they are | Avoids a near-empty level. Known approximation: `children` otherwise spans ages 0.08-16, and `Never_worked` reaches 23 |
+| 7 | `smoking_status = Unknown`: 1,544 rows (30.2%), 682 are minors | Keep as its own level, never read as "never smoked" | Hidden gap, partly a proxy of age |
+
+Other EDA facts to carry on: target 249 / 5,110 (4.87%); always-"no" accuracy 95.1% with recall 0; `id` has no signal (Spearman 0.006); age is the strongest numeric link (Spearman 0.25 on the full data, to be rechecked on train); 229 of 249 strokes are aged 50 or more.
+
+## 5. Models and metrics
+
+- Baselines: Logistic Regression (mandatory) + Random Forest as comparison point. CV on the baseline.
+- Keras dense network: 2 dense layers (64 → 32) + Dropout + L2 + EarlyStopping as starting point, varied in MLflow.
+- Imbalance: `class_weight` + threshold tuning (SMOTE only if time, applied inside the train fold only).
+- **Model selection rule** (to be written in the README): best **recall on validation** among models with **precision ≥ 0.15** (value to confirm after the first results); tie-break by AUC-PR.
+- Threshold chosen on validation only, stored in `config.json`.
+- Serialization: sklearn pipeline → joblib; Keras → `.keras` (never pickle a Keras model); config → `config.json`.
+
+## 6. MLflow
+
+- MLflow server **in Docker (local)**, backed by PostgreSQL, artifacts in a volume.
+- At least 5 runs, same metrics on all: recall, precision, F1, AUC-ROC, AUC-PR, train/val gap (computed on validation). Test metrics are logged only for the final model.
+- Planned runs: LR, RF, Keras base, Keras + class_weight, Keras + Dropout/L2, then Optuna trials as nested runs.
+- Model bundle = one `mlflow.pyfunc` model packaging the Keras model + the joblib preprocessor + `config.json`, with an input signature.
+
+## 7. Optimisation (medium level)
+
+- Optuna (logged in MLflow). Cross-validation for the baseline. pytest on preprocessing and on the endpoint (`TestClient`).
+
+## 8. API and front
+
+- **FastAPI**: `/health`, `/predict`, `/model-info`, Pydantic schemas, Swagger. CORS enabled (for React later).
+- **Streamlit** = a client of the API (HTTP), not importing the model.
+- **React** (Vite + MUI + Axios) in `front/react/`: **second phase**, only after the essential/medium/advanced deliverables are done.
+
+## 9. Repo structure (confirmed; replaces the briefing's suggested one)
+
+Why: the briefing's flat layout does not fit a project with a Dockerised API, a DB, Streamlit now and React later. This layout has one folder per deployable service. The briefing's folders map to it (`src/` → `back/src/ictus/`, `api/` → `back/api/`, `modelos/` → `back/models/`).
+
+```
+P5_Ictus_MLOps_Charlotte-Manon/
+├── back/
+│   ├── pyproject.toml, uv.lock
+│   ├── src/ictus/            # ML package: config, data (split), preprocessing, models (baseline, keras_nn),
+│   │                         #   train, evaluate, tune (Optuna), packaging (pyfunc)
+│   ├── api/                  # FastAPI: main.py, schemas.py, routers, db/ (SQLAlchemy models, session)
+│   ├── alembic/              # DB migrations
+│   ├── tests/
+│   ├── models/               # exported bundle (gitignored if heavy)
+│   └── Dockerfile
+├── front/
+│   ├── streamlit/            # app.py, Dockerfile (now)
+│   └── react/                # (later)
+├── notebooks/                # 01_eda.ipynb, 02_models.ipynb
+├── reports/figures/          # plots used by the report
+├── data/                     # CSV (gitignored)
+├── docs/                     # tech.md (API contract), ARCHI.md, DECISIONS.md
+├── docker-compose.yml        # postgres, mlflow, api, streamlit
+├── .env.example
+├── README.md  (+ report section)
+├── CLAUDE.md / AGENTS.md
+└── .github/workflows/ci.yml
+```
+
+## 10. Advanced level
+
+- Docker + `docker-compose` (uv-based images): `postgres`, `mlflow`, `api`, `streamlit`.
+- **PostgreSQL from the start** (SQLAlchemy 2 + Alembic). One instance, two databases (MLflow and app). Table `predictions`: inputs, probability, threshold, label, model version, timestamp.
+- README warning: public dataset, **never enter real patient data**.
+- Render: deploy **API + Streamlit** (2 services). TensorFlow is heavy: try `tensorflow-cpu` first, ONNX export only if the image or start-up time is too big.
+
+## 11. Deliverables
+
+- Report = section of the README (figures in `reports/figures/`): recall, precision, F1, AUC-ROC on test, confusion matrix, feature importance, train/test gap (> 5 points = explain it).
+- Live demo rehearsed for Friday 18 Dec.
+
+## 12. Work split (proposal, designed to work in parallel)
+
+Manon is already on the EDA; Charlotte goes straight to Docker.
+
+| | Manon (ML core) | Charlotte (platform) |
+|---|---|---|
+| Now | EDA → split + preprocessing pipeline → baselines LR/RF + CV → tests of preprocessing | Repo setup, Kanban, CI, `docker-compose` (Postgres + MLflow), API skeleton with a dummy model |
+| Then | Keras network + imbalance + regularisation → experiments → Optuna | MLflow pyfunc packaging → real `/predict` + DB persistence → Streamlit client |
+| End | Performance report (metrics, confusion matrix, feature importance) | Render deployment, README run instructions, React (if time) |
+
+Three contracts to agree on first so we do not block each other:
+1. **Preprocessing/split contract**: `build_preprocessor()` and the saved split files (Manon).
+2. **API contract** `docs/tech.md`: `/predict` request/response (Charlotte drafts, Manon validates).
+3. **Model bundle contract**: the pyfunc takes the raw patient fields and returns probability + label with the threshold.
+
+Rules: every PR reviewed by the other; each of us must be able to explain **everything** at the presentation (the grading is individual) → short "teach-back" session before 18 Dec. Each person works with Claude in the mode she prefers.
+
+## 13. Planning (proposal)
+
+| Milestone | Target |
+|---|---|
+| M1 Repo, Kanban, short EDA, sklearn baseline | Fri 11 Dec |
+| M2 First Keras network vs baseline | Mon 14 Dec |
+| M3 MLflow, ≥ 5 runs, selection rule | Tue 15 Dec |
+| M4 API + Streamlit working locally (+ Docker, DB) | Tue 15 Dec |
+| M5 README + report + Render + demo rehearsed | Wed 16 Dec |
+| Buffer + **delivery 23:59** | Thu 17 Dec |
+| **Presentation** | Fri 18 Dec |
+
+---
+
+## Confirmation status (2026-12-09)
+
+- [x] Sections 2-3 amended (nbstripout + HTML export, `uv` + export of `requirements.txt`, Python 3.12).
+- [x] Split 60/20/20, seed 42 (§4) with the amendments of §4b.
+- [x] Repo structure (§9) confirmed.
+- [ ] Still to confirm: Kanban (§1) and CI check names, selection rule floor (precision >= 0.15, to revisit after the first results), work split (§12), milestone dates (§13).
+- EDA branch: `docs/eda-first-review` (notebook `notebooks/01_eda.ipynb`). Nothing else of the EDA is committed on `main`.
