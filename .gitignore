@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets / local config
+.env
+
+# Data and artefacts
+data/
+mlruns/
+mlflow.db
+
+# OS / editor
+.DS_Store
+Thumbs.db
