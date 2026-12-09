@@ -34,7 +34,7 @@ Board: https://github.com/orgs/IA-P1-BCN/projects/78 · Repo: `IA-P1-BCN/P5_Ictu
 
 ## 3. Environment
 
-- Python **3.12** (pin `requires-python = ">=3.12,<3.13"`), **uv** + `back/pyproject.toml` + `uv.lock`. (amended) A `requirements.txt` is generated with `uv export` so the briefing is still satisfied; never edited by hand. Notebooks run in the MistLock container (Compose name `mistlock-p5-ictus`), not on the host Python.
+- Python **3.12** (pin `requires-python = ">=3.12,<3.13"`), **uv** + `back/pyproject.toml` + `uv.lock`. (amended 2026-12-09) No `requirements.txt`: `uv.lock` is the only pinned list (the briefing's folder tree is only a suggestion). If one is ever needed, `uv export` generates it. Notebooks run in the MistLock container (Compose name `mistlock-p5-ictus`), not on the host Python.
 - Keras 3 on TensorFlow (`tensorflow-cpu` if possible, because of Render).
 - `ruff` for lint + format.
 
@@ -173,7 +173,7 @@ Rules: every PR reviewed by the other; each of us must be able to explain **ever
 
 ## Confirmation status (2026-12-09)
 
-- [x] Sections 2-3 amended (nbstripout + HTML export, `uv` + export of `requirements.txt`, Python 3.12).
+- [x] Sections 2-3 amended (nbstripout + HTML export, `uv`, no `requirements.txt`, Python 3.12).
 - [x] Split 60/20/20, seed 42 (§4) with the amendments of §4b.
 - [x] Repo structure (§9) confirmed.
 - [ ] Still to confirm: Kanban (§1) and CI check names, selection rule floor (precision >= 0.15, to revisit after the first results), work split (§12), milestone dates (§13).

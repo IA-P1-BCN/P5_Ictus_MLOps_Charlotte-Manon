@@ -20,19 +20,15 @@ The project SHALL install from the lockfile with one command on Python 3.12.
 - **WHEN** the lockfile and the project file disagree
 - **THEN** the install command fails and says the lockfile is out of date
 
-### Requirement: Generated requirements file
-A `requirements.txt` SHALL be produced from the lockfile and SHALL NOT be edited by hand.
+### Requirement: One lockfile is the source of truth
+The project SHALL NOT keep a `requirements.txt`; `uv.lock` SHALL be the only record of pinned versions.
 
-#### Scenario: Generated requirements file
-- **WHEN** the lockfile changes
-- **THEN** regenerating the requirements file yields the new pins
-
-#### Scenario: File header marks it as generated
-- **WHEN** the requirements file is opened
-- **THEN** it states that it is generated and must not be edited by hand
+#### Scenario: No second dependency list
+- **WHEN** the repository root is listed
+- **THEN** there is no hand-written or generated `requirements.txt`
 
 ### Requirement: Lint and format are one command
-The project SHALL provide a single documented command that checks lint and formatting, and it SHALL pass on a clean checkout.
+The project SHALL provide a single documented command (`uv run ruff check . && uv run ruff format --check .`, run from `back/`) that checks lint and formatting without rewriting files, and it SHALL pass on a clean checkout.
 
 #### Scenario: Clean checkout passes
 - **WHEN** the lint command is run on a fresh clone
