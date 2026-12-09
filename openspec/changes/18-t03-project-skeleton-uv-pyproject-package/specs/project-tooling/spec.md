@@ -28,7 +28,7 @@ The project SHALL NOT keep a `requirements.txt`; `uv.lock` SHALL be the only rec
 - **THEN** there is no hand-written or generated `requirements.txt`
 
 ### Requirement: Lint and format are one command
-The project SHALL provide a single documented command that checks lint and formatting, and it SHALL pass on a clean checkout.
+The project SHALL provide a single documented command (`uv run ruff check . && uv run ruff format --check .`, run from `back/`) that checks lint and formatting without rewriting files, and it SHALL pass on a clean checkout.
 
 #### Scenario: Clean checkout passes
 - **WHEN** the lint command is run on a fresh clone

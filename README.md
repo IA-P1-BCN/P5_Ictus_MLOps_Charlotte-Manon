@@ -38,7 +38,7 @@ cp ../.env.example ../.env   # then adjust the values
 ```
 
 `uv.lock` is the only list of pinned versions (there is no `requirements.txt`). Add a library with
-`uv add <name>` (or `uv add --dev <name>` for tools) and commit both `pyproject.toml` and `uv.lock`.
+`uv add <name>` (`uv add --dev <name>` for tools, `uv add --group train <name>` for training-only libraries such as Optuna; install them with `uv sync --group train`) and commit both `pyproject.toml` and `uv.lock`.
 
 ## Everyday commands
 
@@ -46,8 +46,8 @@ Run them from `back/`:
 
 ```bash
 uv run pytest                  # tests
-uv run ruff check .            # lint
-uv run ruff format .           # format
+uv run ruff check . && uv run ruff format --check .   # the one check command (lint + format, CI runs it)
+uv run ruff format .           # fix formatting when the check fails
 ```
 
 ## Project layout
