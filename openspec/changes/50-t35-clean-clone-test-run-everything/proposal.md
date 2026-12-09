@@ -18,4 +18,9 @@ GitHub issue #50 (T35): Proves the README is enough.
 
 ## Impact
 
-Owner: ManonChab and Charlottedoulcet (pairing). Part of the user story linked in issue #50. Closes #50 when merged.
+- Issue: #50 (T35) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #14 (US12)
+- Depends on: #49 (T34)
+- Assignee: @ManonChab and @Charlottedoulcet (pairing)
+- Level: essential
+- Out of scope: Rewriting the README beyond fixing the gaps found.

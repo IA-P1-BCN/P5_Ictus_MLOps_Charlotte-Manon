@@ -18,4 +18,9 @@ GitHub issue #26 (T11): Shows whether a non-linear model changes the picture.
 
 ## Impact
 
-Owner: ManonChab. Part of the user story linked in issue #26. Closes #26 when merged.
+- Issue: #26 (T11) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #6 (US4)
+- Depends on: #23 (T08)
+- Assignee: @ManonChab
+- Level: essential
+- Out of scope: Hyper-parameter tuning of the forest.

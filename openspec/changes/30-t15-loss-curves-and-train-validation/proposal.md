@@ -18,4 +18,9 @@ GitHub issue #30 (T15): Shows overfitting is controlled.
 
 ## Impact
 
-Owner: ManonChab. Part of the user story linked in issue #30. Closes #30 when merged.
+- Issue: #30 (T15) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #7 (US5)
+- Depends on: #28 (T13)
+- Assignee: @Charlottedoulcet
+- Level: essential
+- Out of scope: Tuning the network to reduce the gap (a result of the experiments, not of this task).

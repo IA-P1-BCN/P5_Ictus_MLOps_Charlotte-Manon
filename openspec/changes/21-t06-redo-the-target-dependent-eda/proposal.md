@@ -18,4 +18,9 @@ GitHub issue #21 (T06): The test set must not influence any decision.
 
 ## Impact
 
-Owner: ManonChab. Part of the user story linked in issue #21. Closes #21 when merged.
+- Issue: #21 (T06) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #4 (US2)
+- Depends on: #22 (T07)
+- Assignee: @ManonChab
+- Level: essential
+- Out of scope: Choosing preprocessing rules (already decided in docs/DECISIONS.md section 4b).

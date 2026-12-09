@@ -18,4 +18,9 @@ GitHub issue #48 (T33): Public demo.
 
 ## Impact
 
-Owner: Charlottedoulcet. Part of the user story linked in issue #48. Closes #48 when merged.
+- Issue: #48 (T33) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #13 (US11)
+- Depends on: #45 (T30)
+- Assignee: @Charlottedoulcet
+- Level: advanced
+- Out of scope: Autoscaling, custom domains, monitoring.

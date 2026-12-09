@@ -18,4 +18,9 @@ GitHub issue #43 (T28): The clinician-facing prototype.
 
 ## Impact
 
-Owner: Charlottedoulcet. Part of the user story linked in issue #43. Closes #43 when merged.
+- Issue: #43 (T28) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #10 (US8)
+- Depends on: #41 (T26)
+- Assignee: @ManonChab
+- Level: essential
+- Out of scope: A React UI (extra task).

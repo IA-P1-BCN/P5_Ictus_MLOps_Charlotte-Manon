@@ -18,4 +18,9 @@ GitHub issue #18 (T03): One reproducible environment for both of us.
 
 ## Impact
 
-Owner: Charlottedoulcet. Part of the user story linked in issue #18. Closes #18 when merged.
+- Issue: #18 (T03) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #3 (US1)
+- Depends on: none
+- Assignee: @Charlottedoulcet
+- Level: essential
+- Out of scope: Training code, API code and Docker images (other tasks); only the skeleton and tooling.

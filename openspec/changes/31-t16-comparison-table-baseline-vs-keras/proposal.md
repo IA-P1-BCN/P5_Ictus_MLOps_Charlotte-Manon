@@ -18,4 +18,9 @@ GitHub issue #31 (T16): The briefing requires this comparison.
 
 ## Impact
 
-Owner: ManonChab. Part of the user story linked in issue #31. Closes #31 when merged.
+- Issue: #31 (T16) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #7 (US5)
+- Depends on: #25 (T10), #26 (T11), #28 (T13)
+- Assignee: @ManonChab
+- Level: essential
+- Out of scope: Final test-set numbers, which are reported once in the final evaluation.

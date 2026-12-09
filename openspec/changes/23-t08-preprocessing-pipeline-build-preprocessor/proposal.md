@@ -18,4 +18,9 @@ GitHub issue #23 (T08): A single code path for training and serving avoids leaka
 
 ## Impact
 
-Owner: ManonChab. Part of the user story linked in issue #23. Closes #23 when merged.
+- Issue: #23 (T08) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #5 (US3)
+- Depends on: #22 (T07), #24 (T09)
+- Assignee: @Charlottedoulcet
+- Level: essential
+- Out of scope: Model training and the choice of the decision threshold.

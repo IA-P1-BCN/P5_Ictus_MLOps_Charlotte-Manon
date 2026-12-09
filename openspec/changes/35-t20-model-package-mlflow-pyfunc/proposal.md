@@ -18,4 +18,9 @@ GitHub issue #35 (T20): The app must load the same artefact MLflow registered.
 
 ## Impact
 
-Owner: Charlottedoulcet. Part of the user story linked in issue #35. Closes #35 when merged.
+- Issue: #35 (T20) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #8 (US6)
+- Depends on: #23 (T08), #28 (T13), #33 (T18)
+- Assignee: @Charlottedoulcet
+- Level: essential
+- Out of scope: Serving over HTTP (see the API tasks).

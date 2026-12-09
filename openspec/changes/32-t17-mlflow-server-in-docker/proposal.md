@@ -18,4 +18,9 @@ GitHub issue #32 (T17): A shared tracking server both of us can use locally.
 
 ## Impact
 
-Owner: Charlottedoulcet. Part of the user story linked in issue #32. Closes #32 when merged.
+- Issue: #32 (T17) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #8 (US6)
+- Depends on: #18 (T03)
+- Assignee: @Charlottedoulcet
+- Level: essential
+- Out of scope: Model registry stages and remote hosting of MLflow.

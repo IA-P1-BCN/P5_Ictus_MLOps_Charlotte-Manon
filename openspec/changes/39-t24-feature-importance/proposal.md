@@ -18,4 +18,9 @@ GitHub issue #39 (T24): The report must say which variables matter.
 
 ## Impact
 
-Owner: ManonChab. Part of the user story linked in issue #39. Closes #39 when merged.
+- Issue: #39 (T24) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #9 (US7)
+- Depends on: #38 (T23)
+- Assignee: @ManonChab
+- Level: essential
+- Out of scope: Causal claims; importance is not causation.

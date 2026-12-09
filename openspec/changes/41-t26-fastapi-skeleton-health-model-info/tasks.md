@@ -1,6 +1,8 @@
 # Tasks
 
-## 1. Acceptance criteria of issue #41
+## 1. T26 acceptance criteria (#41)
+
+> Mirror of the acceptance criteria of issue #41. Tick them on the issue, not here.
 
 - [ ] 1.1 `/health` returns ok (verify: test, command or artefact named in the issue)
 - [ ] 1.2 `/model-info` returns model version and threshold (verify: test, command or artefact named in the issue)

@@ -18,4 +18,9 @@ GitHub issue #24 (T09): Lets each of us work alone against a stable interface.
 
 ## Impact
 
-Owner: ManonChab and Charlottedoulcet (pairing). Part of the user story linked in issue #24. Closes #24 when merged.
+- Issue: #24 (T09) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #5 (US3)
+- Depends on: none
+- Assignee: @ManonChab and @Charlottedoulcet (pairing)
+- Level: essential
+- Out of scope: Implementing the API or the package; only writing the contracts.

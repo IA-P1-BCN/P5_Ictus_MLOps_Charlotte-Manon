@@ -18,4 +18,9 @@ GitHub issue #53 (T38): Extra comparison for the imbalance section.
 
 ## Impact
 
-Owner: ManonChab. Part of the user story linked in issue #53. Closes #53 when merged.
+- Issue: #53 (T38) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #15 (US13)
+- Depends on: #28 (T13)
+- Assignee: @ManonChab
+- Level: advanced
+- Out of scope: Replacing class_weight as the main technique.

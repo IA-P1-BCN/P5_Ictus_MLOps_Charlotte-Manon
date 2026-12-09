@@ -18,4 +18,9 @@ GitHub issue #40 (T25): The hospital needs a performance report to accept the pr
 
 ## Impact
 
-Owner: ManonChab. Part of the user story linked in issue #40. Closes #40 when merged.
+- Issue: #40 (T25) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #9 (US7)
+- Depends on: #38 (T23), #39 (T24)
+- Assignee: @ManonChab
+- Level: essential
+- Out of scope: New experiments.

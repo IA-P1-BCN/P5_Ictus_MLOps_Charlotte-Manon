@@ -18,4 +18,9 @@ GitHub issue #28 (T13): The first neural network, compared with the baselines.
 
 ## Impact
 
-Owner: ManonChab. Part of the user story linked in issue #28. Closes #28 when merged.
+- Issue: #28 (T13) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #7 (US5)
+- Depends on: #23 (T08)
+- Assignee: @Charlottedoulcet
+- Level: essential
+- Out of scope: Imbalance handling beyond what the network needs to train, and tuning.

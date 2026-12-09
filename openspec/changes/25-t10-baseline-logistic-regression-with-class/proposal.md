@@ -18,4 +18,9 @@ GitHub issue #25 (T10): The simple reference the neural network must beat.
 
 ## Impact
 
-Owner: ManonChab. Part of the user story linked in issue #25. Closes #25 when merged.
+- Issue: #25 (T10) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #6 (US4)
+- Depends on: #23 (T08)
+- Assignee: @ManonChab
+- Level: essential
+- Out of scope: Threshold tuning and MLflow logging (separate tasks).

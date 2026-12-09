@@ -1,6 +1,8 @@
 # Tasks
 
-## 1. Acceptance criteria of issue #47
+## 1. T32 acceptance criteria (#47)
+
+> Mirror of the acceptance criteria of issue #47. Tick them on the issue, not here.
 
 - [ ] 1.1 Each valid call creates a row (verify: test, command or artefact named in the issue)
 - [ ] 1.2 Invalid calls store nothing (verify: test, command or artefact named in the issue)

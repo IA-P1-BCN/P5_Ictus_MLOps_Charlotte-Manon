@@ -18,4 +18,9 @@ GitHub issue #36 (T21): The briefing wants the rule written.
 
 ## Impact
 
-Owner: ManonChab and Charlottedoulcet (pairing). Part of the user story linked in issue #36. Closes #36 when merged.
+- Issue: #36 (T21) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #8 (US6)
+- Depends on: #34 (T19)
+- Assignee: @ManonChab and @Charlottedoulcet (pairing)
+- Level: essential
+- Out of scope: Changing the metrics; the rule only selects among existing runs.

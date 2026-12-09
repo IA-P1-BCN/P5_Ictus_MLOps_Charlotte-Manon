@@ -18,8 +18,8 @@ Why one issue per point: everyone can follow it on the kanban, it has its own co
 
 | Person | GitHub login | Owns |
 |---|---|---|
-| Manon | `ManonChab` | to be defined (update when the split is agreed) |
-| Charlotte | `Charlottedoulcet` | to be defined (update when the split is agreed) |
+| Manon | `ManonChab` | EDA, baselines (LR/RF/CV), imbalance + threshold, five runs, Optuna, test evaluation and report, Streamlit, endpoint tests, README |
+| Charlotte | `Charlottedoulcet` | split + preprocessing pipeline, Keras network, MLflow server/helper, model package, FastAPI + `/predict`, Docker (compose, Postgres, MLflow), PostgreSQL persistence, Render |
 
 Shared tasks (assigned to both) can receive points for either person: assign the one the point is for.
 

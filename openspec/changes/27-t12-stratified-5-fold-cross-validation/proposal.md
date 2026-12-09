@@ -18,4 +18,9 @@ GitHub issue #27 (T12): Shows how stable the baseline is with so few positives.
 
 ## Impact
 
-Owner: ManonChab. Part of the user story linked in issue #27. Closes #27 when merged.
+- Issue: #27 (T12) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #6 (US4)
+- Depends on: #25 (T10)
+- Assignee: @ManonChab
+- Level: medium
+- Out of scope: Cross-validation of the Keras network.

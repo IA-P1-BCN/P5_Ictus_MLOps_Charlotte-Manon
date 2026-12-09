@@ -18,4 +18,9 @@ GitHub issue #37 (T22): The main graded competence is optimising AI parameters.
 
 ## Impact
 
-Owner: ManonChab. Part of the user story linked in issue #37. Closes #37 when merged.
+- Issue: #37 (T22) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #8 (US6)
+- Depends on: #29 (T14), #33 (T18)
+- Assignee: @ManonChab
+- Level: medium
+- Out of scope: Tuning scikit-learn models.

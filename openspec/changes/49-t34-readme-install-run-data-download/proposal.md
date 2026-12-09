@@ -18,4 +18,9 @@ GitHub issue #49 (T34): Anyone can run the project.
 
 ## Impact
 
-Owner: Charlottedoulcet. Part of the user story linked in issue #49. Closes #49 when merged.
+- Issue: #49 (T34) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #14 (US12)
+- Depends on: #45 (T30)
+- Assignee: @ManonChab
+- Level: essential
+- Out of scope: The performance report itself (separate task).

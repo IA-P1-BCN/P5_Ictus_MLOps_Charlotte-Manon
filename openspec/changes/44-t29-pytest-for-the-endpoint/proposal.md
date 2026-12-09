@@ -18,4 +18,9 @@ GitHub issue #44 (T29): Medium-level requirement: unit tests of preprocessing an
 
 ## Impact
 
-Owner: Charlottedoulcet. Part of the user story linked in issue #44. Closes #44 when merged.
+- Issue: #44 (T29) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #10 (US8)
+- Depends on: #41 (T26)
+- Assignee: @ManonChab
+- Level: medium
+- Out of scope: Tests of the Streamlit app.

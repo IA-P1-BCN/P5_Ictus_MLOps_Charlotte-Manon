@@ -18,4 +18,9 @@ GitHub issue #38 (T23): The briefing requires the test to be looked at once.
 
 ## Impact
 
-Owner: ManonChab. Part of the user story linked in issue #38. Closes #38 when merged.
+- Issue: #38 (T23) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #9 (US7)
+- Depends on: #36 (T21)
+- Assignee: @ManonChab
+- Level: essential
+- Out of scope: Any change of model or threshold after seeing the test result.

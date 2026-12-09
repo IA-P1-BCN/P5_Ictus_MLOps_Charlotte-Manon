@@ -1,6 +1,8 @@
 # Tasks
 
-## 1. Acceptance criteria of issue #18
+## 1. T03 acceptance criteria (#18)
+
+> Mirror of the acceptance criteria of issue #18. Tick them on the issue, not here.
 
 - [ ] 1.1 `uv sync` works on a clean clone (verify: test, command or artefact named in the issue)
 - [ ] 1.2 `ruff check` and `ruff format` pass (verify: test, command or artefact named in the issue)

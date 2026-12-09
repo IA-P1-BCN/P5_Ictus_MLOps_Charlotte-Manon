@@ -18,4 +18,9 @@ GitHub issue #46 (T31): Persistence of what the app was asked.
 
 ## Impact
 
-Owner: Charlottedoulcet. Part of the user story linked in issue #46. Closes #46 when merged.
+- Issue: #46 (T31) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #12 (US10)
+- Depends on: #45 (T30)
+- Assignee: @Charlottedoulcet
+- Level: advanced
+- Out of scope: Writing predictions from the API (see the persist task).

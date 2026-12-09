@@ -18,4 +18,9 @@ GitHub issue #29 (T14): With 5 % positives, accuracy is useless; recall is the k
 
 ## Impact
 
-Owner: ManonChab. Part of the user story linked in issue #29. Closes #29 when merged.
+- Issue: #29 (T14) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #7 (US5)
+- Depends on: #28 (T13)
+- Assignee: @ManonChab
+- Level: essential
+- Out of scope: Oversampling (SMOTE), which is an extra task.

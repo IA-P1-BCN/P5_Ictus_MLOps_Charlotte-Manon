@@ -18,4 +18,9 @@ GitHub issue #19 (T04): Broken code or noisy notebook diffs never reach `dev`.
 
 ## Impact
 
-Owner: Charlottedoulcet. Part of the user story linked in issue #19. Closes #19 when merged.
+- Issue: #19 (T04) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
+- User story: #3 (US1)
+- Depends on: #18 (T03)
+- Assignee: @Charlottedoulcet
+- Level: essential
+- Out of scope: Deployment pipelines and Docker image builds in CI.
