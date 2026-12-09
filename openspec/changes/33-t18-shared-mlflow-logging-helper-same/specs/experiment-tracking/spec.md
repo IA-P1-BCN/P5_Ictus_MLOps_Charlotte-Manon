@@ -26,7 +26,7 @@ Every run SHALL log the same metric names.
 
 #### Scenario: Package built by T20
 - **WHEN** a run logs its model package
-- **THEN** the helper calls the T20 packaging function instead of building its own
+- **THEN** the helper logs the package it is given (built by the T20 function) and never builds its own
 
 ### Requirement: Test set protected
 Routine runs SHALL NOT log test-set metrics.

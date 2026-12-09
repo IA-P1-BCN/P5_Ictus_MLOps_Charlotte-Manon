@@ -134,7 +134,7 @@ P5_Ictus_MLOps_Charlotte-Manon/
 
 ## 12. Work split (revised 2026-12-09: each of us touches data, models, app and docs; Docker and the database stay with Charlotte and start early)
 
-Principle: whoever owns a chain owns its upstream step; hand-offs happen at stable interfaces (the contracts, the model package), not mid-chain. Manon owns data, EDA, split, preprocessing and the baselines; Charlotte owns Keras, MLflow, the package, API and infra, and starts with T17/T18/T26/T31 while T08 lands.
+Principle: whoever owns a chain owns its upstream step; hand-offs happen at stable interfaces (the contracts, the model package), not mid-chain. Manon owns data, EDA, split, preprocessing and the baselines; Charlotte owns Keras, MLflow, the package, API and infra, and starts with T17, T18, T26 and T31 while T08 lands (T20 follows T10).
 
 | | Manon | Charlotte |
 |---|---|---|
@@ -146,7 +146,7 @@ Principle: whoever owns a chain owns its upstream step; hand-offs happen at stab
 | Infra (all Docker and database, done early) | | T17 MLflow server; T30 Dockerfiles + api service in compose (postgres + mlflow come with T17, streamlit joins once T28 exists); T31-T32 PostgreSQL + persistence; T33 Render |
 | Docs | T34 README | T35-T36 clean-clone test and demo (shared) |
 
-Order rules: T20 (package) comes before T18 (helper calls it) and T19; T21 selection ranks the Optuna run (T22) with the base runs.
+Order rules: T20 (package, built around the LR baseline first) and T18 (helper, logs the package it is given) both need only T17 and meet in T19; T21 selection ranks the Optuna run (T22) with the base runs.
 
 Hand-offs between us: T09 contracts are written first, together; T20 (Charlotte) feeds Manon's T28.
 
