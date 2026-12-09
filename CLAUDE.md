@@ -16,14 +16,14 @@ Stroke-risk **classification** prototype for hospital F5 (IA School P5, Neural N
 - Main metric is **recall of the positive class** without a precision collapse. Never report accuracy as the headline (always-"no" scores 95 %). Report recall, precision, F1, AUC-ROC, confusion matrix and feature importance on test.
 - Handle the imbalance explicitly (`class_weight`, oversampling or threshold tuning) and justify it.
 - Model **and threshold** are chosen on validation; the **test set is looked at once**. Report the train–test gap; > 5 points is a flagged alarm to explain, never a number to tune against test.
-- Fit every preprocessing step (imputer, scaler, encoder) on train only, inside one reusable function/pipeline, to avoid leakage. The `bmi` imputation is the known trap: missing-BMI patients have a much higher stroke rate (19.9 % vs 4.3 %). Decided: median placeholder (train only) **plus** a `bmi_missing` flag column. The other EDA-driven preprocessing rules (glucose flag, gender, work_type) are in `DECISIONS.md` §4b.
+- Fit every preprocessing step (imputer, scaler, encoder) on train only, inside one reusable function/pipeline, to avoid leakage. The `bmi` imputation is the known trap: missing-BMI patients have a much higher stroke rate (19.9 % vs 4.3 %). Decided: median placeholder (train only) **plus** a `bmi_missing` flag column. The other EDA-driven preprocessing rules (glucose flag, gender, work_type) are in `docs/DECISIONS.md` §4b.
 - MLflow: ≥5 runs, **always the same metric names**, and each run logs the model package (model + preprocessing + config). The README must state the rule used to pick the final model.
 - The model package that the app loads must be the same artefact MLflow registered, not a re-trained copy.
 
 ## Layout
 
 Existing: `notebooks/01_eda.ipynb` (Intro / Loading / Exploration done, Cleaning decisions recorded; Analysis and Conclusions to do on the train split), `data/`, `briefing.md`.
-Chosen structure (`DECISIONS.md` §9, **not** the briefing's suggested one; not created yet): `back/` (`pyproject.toml`, `uv.lock`, `src/ictus/` ML package: config, data/split, preprocessing, models, train, evaluate, tune, packaging; `api/` FastAPI + `db/`; `alembic/`; `tests/`; `models/`; `Dockerfile`), `front/streamlit/` (and `front/react/` later), `notebooks/`, `reports/figures/`, `docs/`, `docker-compose.yml`, `.github/workflows/ci.yml`. Briefing mapping: `src/` → `back/src/ictus/`, `api/` → `back/api/`, `modelos/` → `back/models/`.
+Chosen structure (`docs/DECISIONS.md` §9, **not** the briefing's suggested one; not created yet): `back/` (`pyproject.toml`, `uv.lock`, `src/ictus/` ML package: config, data/split, preprocessing, models, train, evaluate, tune, packaging; `api/` FastAPI + `db/`; `alembic/`; `tests/`; `models/`; `Dockerfile`), `front/streamlit/` (and `front/react/` later), `notebooks/`, `reports/figures/`, `docs/`, `docker-compose.yml`, `.github/workflows/ci.yml`. Briefing mapping: `src/` → `back/src/ictus/`, `api/` → `back/api/`, `modelos/` → `back/models/`.
 Keep one preprocessing code path used by training **and** serving; a second copy in the app is the classic train/serve skew bug.
 Notebooks are committed **stripped** (`nbstripout`); the rendered EDA goes to `reports/` as HTML.
 

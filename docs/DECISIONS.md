@@ -132,18 +132,26 @@ P5_Ictus_MLOps_Charlotte-Manon/
 - Report = section of the README (figures in `reports/figures/`): recall, precision, F1, AUC-ROC on test, confusion matrix, feature importance, train/test gap (> 5 points = explain it).
 - Live demo rehearsed for Friday 18 Dec.
 
-## 12. Work split (proposal, designed to work in parallel)
+## 12. Work split (revised 2026-12-09: each of us touches data, models, app and docs; Docker and the database stay with Charlotte and start early)
 
-Manon is already on the EDA; Charlotte goes straight to Docker.
+Principle: whoever owns a chain owns its upstream step; hand-offs happen at stable interfaces (the contracts, the model package), not mid-chain. Manon owns data, EDA, split, preprocessing and the baselines; Charlotte owns Keras, MLflow, the package, API and infra, and starts with T17, T18, T26 and T31 while T08 lands (T20 follows T10).
 
-| | Manon (ML core) | Charlotte (platform) |
+| | Manon | Charlotte |
 |---|---|---|
-| Now | EDA → split + preprocessing pipeline → baselines LR/RF + CV → tests of preprocessing | Repo setup, Kanban, CI, `docker-compose` (Postgres + MLflow), API skeleton with a dummy model |
-| Then | Keras network + imbalance + regularisation → experiments → Optuna | MLflow pyfunc packaging → real `/predict` + DB persistence → Streamlit client |
-| End | Performance report (metrics, confusion matrix, feature importance) | Render deployment, README run instructions, React (if time) |
+| Data | T05-T06 EDA; T07 split; T08 `build_preprocessor()` pipeline | T09 contracts (paired) |
+| Models | T10-T12 LR, RF, CV; T14 imbalance + threshold (on the LR baseline); T16 comparison | T13 Keras network (once T08 lands); T15 loss curves |
+| MLOps | T19 LR + RF runs; T22 Optuna | T18 logging helper; T20 model package (LR first, Keras swapped in later); T19 Keras runs |
+| Evaluation | T23 test evaluation; T24 importance; T25 report | T21 selection rule (shared) |
+| App | T28 Streamlit; T29 endpoint tests | T26 API skeleton; T27 `/predict` |
+| Infra (all Docker and database, done early) | | T17 MLflow server; T30 Dockerfiles + api service in compose (postgres + mlflow come with T17, streamlit joins once T28 exists); T31-T32 PostgreSQL + persistence; T33 Render |
+| Docs | T34 README | T35-T36 clean-clone test and demo (shared) |
+
+Order rules: T20 (package, built around the LR baseline first) and T18 (helper, logs the package it is given) both need only T17 and meet in T19; T21 selection ranks the Optuna run (T22) with the base runs.
+
+Hand-offs between us: T09 contracts are written first, together; T20 (Charlotte) feeds Manon's T28.
 
 Three contracts to agree on first so we do not block each other:
-1. **Preprocessing/split contract**: `build_preprocessor()` and the saved split files (Manon).
+1. **Preprocessing/split contract**: `build_preprocessor()` and the saved split files (Charlotte).
 2. **API contract** `docs/tech.md`: `/predict` request/response (Charlotte drafts, Manon validates).
 3. **Model bundle contract**: the pyfunc takes the raw patient fields and returns probability + label with the threshold.
 
