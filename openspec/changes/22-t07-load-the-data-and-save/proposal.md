@@ -21,6 +21,6 @@ GitHub issue #22 (T07): Both of us compare models on exactly the same rows.
 - Issue: #22 (T07) in IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon; the board status lives on the issue, not here
 - User story: #5 (US3)
 - Depends on: #18 (T03)
-- Assignee: @Charlottedoulcet
+- Assignee: @ManonChab
 - Level: essential
 - Out of scope: Preprocessing of the features; only the loading and the split.

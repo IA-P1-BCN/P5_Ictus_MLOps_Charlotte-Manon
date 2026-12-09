@@ -134,13 +134,13 @@ P5_Ictus_MLOps_Charlotte-Manon/
 
 ## 12. Work split (revised 2026-12-09: each of us touches data, models, app and docs; Docker and the database stay with Charlotte and start early)
 
-Manon is already on the EDA; Charlotte starts with the split and the preprocessing pipeline while the EDA is finished, then Docker.
+Principle: whoever owns a chain owns its upstream step; hand-offs happen at stable interfaces (the contracts, the model package), not mid-chain. Manon owns data, EDA, split, preprocessing and the baselines; Charlotte owns Keras, MLflow, the package, API and infra, and starts with T17/T18/T26/T31 while T08 lands.
 
 | | Manon | Charlotte |
 |---|---|---|
-| Data | T05-T06 EDA | T07 split, T08 `build_preprocessor()` pipeline |
-| Models | T10-T12 LR, RF, CV; T14 imbalance + threshold; T16 comparison | T13 Keras network; T15 loss curves |
-| MLOps | T19 five runs; T22 Optuna | T18 logging helper; T20 model package |
+| Data | T05-T06 EDA; T07 split; T08 `build_preprocessor()` pipeline | T09 contracts (paired) |
+| Models | T10-T12 LR, RF, CV; T14 imbalance + threshold (on the LR baseline); T16 comparison | T13 Keras network (once T08 lands); T15 loss curves |
+| MLOps | T19 LR + RF runs; T22 Optuna | T18 logging helper; T20 model package (LR first, Keras swapped in later); T19 Keras runs |
 | Evaluation | T23 test evaluation; T24 importance; T25 report | T21 selection rule (shared) |
 | App | T28 Streamlit; T29 endpoint tests | T26 API skeleton; T27 `/predict` |
 | Infra (all Docker and database, done early) | | T17 MLflow server; T30 Dockerfiles + api service in compose (postgres + mlflow come with T17, streamlit joins once T28 exists); T31-T32 PostgreSQL + persistence; T33 Render |
@@ -148,7 +148,7 @@ Manon is already on the EDA; Charlotte starts with the split and the preprocessi
 
 Order rules: T20 (package) comes before T18 (helper calls it) and T19; T21 selection ranks the Optuna run (T22) with the base runs.
 
-Hand-offs between us: T08 (Charlotte) unblocks Manon's baselines; T09 contracts are written together; T20 (Charlotte) feeds Manon's T28.
+Hand-offs between us: T09 contracts are written first, together; T09 contracts are written together; T20 (Charlotte) feeds Manon's T28.
 
 Three contracts to agree on first so we do not block each other:
 1. **Preprocessing/split contract**: `build_preprocessor()` and the saved split files (Charlotte).
