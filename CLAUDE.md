@@ -20,13 +20,6 @@ Stroke-risk **classification** prototype for hospital F5 (IA School P5, Neural N
 - MLflow: ≥5 runs, **always the same metric names**, and each run logs the model package (model + preprocessing + config). The README must state the rule used to pick the final model.
 - The model package that the app loads must be the same artefact MLflow registered, not a re-trained copy.
 
-## Environment
-
-- **No local `.venv`, no local Jupyter** (Windows Smart App Control blocks them). Everything runs in the MistLock dev container (`.devcontainer/mistlock-just-python/`, never committed) with the Colab extension as notebook kernel. Compose project name is `mistlock-p5-ictus`; MistLock syncs can reset it to the shared default, so re-check. Full setup: `~/.claude/docs/python-devcontainer-mistlock.md`.
-- Dependencies live in `requirements.txt` (TensorFlow/Keras, scikit-learn, MLflow, FastAPI, Streamlit, pytest). Inside the container: `uv pip install -r requirements.txt`.
-- Commands, run inside the container once the code exists: `pytest` (single test: `pytest tests/test_x.py::test_name`), `mlflow ui`, `streamlit run <app>`.
-- `mlruns/` and `mlflow.db` are git-ignored; secrets go in `.env` (only `.env.example` is committed).
-
 ## Layout
 
 Existing: `notebooks/01_eda.ipynb` (EDA with Loading / Exploration / Cleaning / Analysis / Conclusions sections and `🔍 Findings` cells to fill in after reading each output), `data/`, `briefing.md`.
