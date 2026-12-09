@@ -25,7 +25,7 @@ Shared tasks (assigned to both) can receive points for either person: assign the
 
 - Repo: `IA-P1-BCN/P5_Ictus_MLOps_Charlotte-Manon` (below: `$R`). Who you work for: `gh api user --jq .login`.
 - Board: project `78`, owner `IA-P1-BCN`, project id `PVT_kwDOE6KzAs4BvMV4`, Status field `PVTSSF_lADOE6KzAs4BvMV4zhtNemc`.
-- Status options: **📥 Handoff** `f18a5cb4`, **In progress** `137570ed`. Handoff points never stay in Done: they are archived instead.
+- Status options: **📥 Handoff** `46e49700`, **In progress** `1b49e967`. Handoff points never stay in Done: they are archived instead.
 
 If an ID stops working, look it up again (`gh project field-list 78 --owner IA-P1-BCN --format json`) rather than guessing.
 
@@ -107,7 +107,7 @@ Writing `#17` in the body links the point on task #17's timeline, so anyone open
 
 ### Creating it
 
-Write the body to a UTF-8 file in the scratchpad, then create the issue and put its card in **📥 Handoff** (option `f18a5cb4`, with the status commands above):
+Write the body to a UTF-8 file in the scratchpad, then create the issue and put its card in **📥 Handoff** (option `46e49700`, with the status commands above):
 
 ```bash
 URL=$(gh issue create -R $R --title "<title>" --label handoff --assignee <recipient-login> --body-file <file>)
