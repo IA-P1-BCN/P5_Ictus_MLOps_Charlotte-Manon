@@ -22,7 +22,7 @@ Stroke-risk **classification** prototype for hospital F5 (IA School P5, Neural N
 
 ## Layout
 
-Existing: `notebooks/01_eda.ipynb` (Intro / Loading / Exploration done, Cleaning decisions recorded; Analysis and Conclusions to do on the train split), `data/`, `briefing.md`.
+Existing: `notebooks/01_eda.ipynb` (Intro / Loading / Exploration / Cleaning decisions / Analysis / Conclusion done; every stroke-related view runs on the train split; the closing reflection is still to be written by the team), `data/`, `briefing.md`.
 Chosen structure (`docs/DECISIONS.md` §9, **not** the briefing's suggested one; `back/` skeleton exists (T03), the rest is not created yet): `back/` (`pyproject.toml`, `uv.lock`, `src/ictus/` ML package: config, data/split, preprocessing, models, train, evaluate, tune, packaging; `api/` FastAPI + `db/`; `alembic/`; `tests/`; `models/`; `Dockerfile`), `front/streamlit/` (and `front/react/` later), `notebooks/`, `reports/figures/`, `docs/`, `docker-compose.yml`, `.github/workflows/ci.yml`. Briefing mapping: `src/` → `back/src/ictus/`, `api/` → `back/api/`, `modelos/` → `back/models/`.
 Keep one preprocessing code path used by training **and** serving; a second copy in the app is the classic train/serve skew bug.
 Notebooks are committed **stripped** (`nbstripout`); the rendered EDA goes to `reports/` as HTML.
