@@ -42,10 +42,12 @@ cd P5_Ictus_MLOps_Charlotte-Manon/back
 uv sync                 # creates .venv from uv.lock, same versions for everyone
 cp ../.env.example ../.env   # then adjust the values
 uv run pre-commit install    # once per clone: runs nbstripout + ruff before every commit
+uv run pre-commit install --hook-type pre-push   # once per clone: runs pytest before every push
 ```
 
-The pre-commit hooks live in `.git/hooks/`, which Git does not share, so **every teammate runs
-`pre-commit install` once in their own clone**. CI re-checks ruff and the tests on every PR anyway.
+The git hooks live in `.git/hooks/`, which Git does not share, so **every teammate runs both
+`pre-commit install` commands once in their own clone**. Tests run on push, not on commit, so a
+red TDD commit is still possible. CI re-checks ruff and the tests on every PR anyway.
 
 `uv.lock` is the only list of pinned versions (there is no `requirements.txt`). Add a library with
 `uv add <name>` (`uv add --dev <name>` for tools, `uv add --group train <name>` for training-only libraries such as Optuna; install them with `uv sync --group train`) and commit both `pyproject.toml` and `uv.lock`.
