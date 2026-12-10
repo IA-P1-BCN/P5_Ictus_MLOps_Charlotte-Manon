@@ -12,8 +12,8 @@ Assignment: [`briefing.md`](briefing.md) (Spanish). Team decisions: [`docs/DECIS
 
 ## Status
 
-Work in progress. Done: repo and board, short EDA, Python project skeleton.
-To come: split and preprocessing, baselines, Keras network, MLflow runs, API, Streamlit, Docker, PostgreSQL,
+Work in progress. Done: repo and board, short EDA, Python project skeleton, data loader and stratified split.
+To come: preprocessing, baselines, Keras network, MLflow runs, API, Streamlit, Docker, PostgreSQL,
 Render deployment. The plan is on the [board](https://github.com/orgs/IA-P1-BCN/projects/78).
 
 ## Data
@@ -48,6 +48,7 @@ Run them from `back/`:
 uv run pytest                  # tests
 uv run ruff check . && uv run ruff format --check .   # the one check command (lint + format, CI runs it)
 uv run ruff format .           # fix formatting when the check fails
+uv run python -m ictus.split   # write the shared 60/20/20 split to data/splits/ (seed 42)
 ```
 
 ## Project layout
