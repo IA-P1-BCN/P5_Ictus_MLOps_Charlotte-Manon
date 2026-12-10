@@ -26,9 +26,12 @@ preprocessor, of the model package and of `POST /predict`.
 | `ever_married` | string | `Yes`, `No` |
 | `work_type` | string | `Private`, `Self-employed`, `Govt_job`, `children`, `Never_worked` |
 | `Residence_type` | string | `Urban`, `Rural` |
-| `avg_glucose_level` | number | greater than 0 (mg/dL) |
-| `bmi` | number or null | greater than 0; null or absent when unknown |
+| `avg_glucose_level` | number | greater than 0, at most 500 (mg/dL) |
+| `bmi` | number or null | greater than 0, at most 100; null or absent when unknown |
 | `smoking_status` | string | `formerly smoked`, `never smoked`, `smokes`, `Unknown` |
+
+The upper limits on `avg_glucose_level` and `bmi` are generous sanity limits against typing errors, not
+clinical ones; every value in the dataset is inside them.
 
 `bmi_missing` and `high_glucose` are not input fields: the preprocessor computes them.
 
@@ -67,7 +70,7 @@ Rules:
 
 | Step | Rule |
 |---|---|
-| Missing `bmi` | median of train, or KNN (5 neighbours, on scaled values, target never used). Median with the flag is the default until T39 (#73) decides |
+| Missing `bmi` | median of train, or KNN (5 neighbours, on scaled values; neither the target nor `bmi_missing` is used in the distance). Median with the flag is the default until T39 (#73) decides |
 | `bmi_missing` | 1 when `bmi` was missing, else 0; the column exists only when `bmi_flag` is true |
 | `high_glucose` | 1 when `avg_glucose_level` >= 126, computed before scaling |
 | `work_type` | `Never_worked` is merged into `children` |
@@ -173,6 +176,9 @@ field, including `bmi_missing` and `high_glucose`, is rejected with 422.
 }
 ```
 
+`age`, `avg_glucose_level` and `bmi` may be sent as integers or decimals. The API converts them to
+float before calling the model package, which refuses integers (section 2).
+
 A null or absent `bmi` is valid: the preprocessor inside the package fills it, as T39 (#73) decides.
 
 Response, 200:
@@ -216,5 +222,7 @@ A 422 uses FastAPI's format; `loc` names the field:
 
 - `gender` accepts `non-binary` instead of `Other`;
 - unknown fields are rejected (today they are silently ignored);
+- `avg_glucose_level` and `bmi` have their upper limits;
+- the three numbers are converted to float before the model is called;
 - `/model-info` returns `run_id`;
 - the 500 and 503 answers exist.
