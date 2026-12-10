@@ -60,6 +60,13 @@ def test_pre_commit_has_nbstripout_and_ruff_hooks():
     assert {"nbstripout", "ruff-check", "ruff-format"} <= hooks
 
 
+def test_pre_commit_runs_pytest_before_push_not_before_commit():
+    # Tests can take minutes later on: they block a push, never a (possibly red TDD) commit.
+    config = yaml.safe_load(PRE_COMMIT.read_text())
+    hook = next(h for r in config["repos"] for h in r["hooks"] if h["id"] == "pytest")
+    assert hook["stages"] == ["pre-push"]
+
+
 def test_pre_commit_ruff_version_matches_the_lockfile():
     # Same ruff in the hook and in CI, otherwise the two disagree on formatting.
     lock = (ROOT / "back" / "uv.lock").read_text()
