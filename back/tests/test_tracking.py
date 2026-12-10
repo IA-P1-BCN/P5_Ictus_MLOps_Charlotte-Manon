@@ -208,7 +208,7 @@ def test_cv_metrics_never_use_val_or_test_prefix():
 def test_cv_run_logs_the_fixed_metrics_and_tags(client, package_dir):
     run_id = cv_run(package_dir)
     data = client.get_run(run_id).data
-    assert set(data.metrics) == set(tracking.CV_METRIC_NAMES)
+    assert set(data.metrics) == {*tracking.CV_METRIC_NAMES, tracking.CV_FOLD_METRIC}
     assert data.tags["evaluation"] == "cv_train"
     assert data.params["threshold"] == "0.5"
     assert data.params["n_folds"] == "5"
@@ -240,3 +240,22 @@ def test_cv_run_logs_nothing_when_the_package_is_missing(client, tmp_path):
     with pytest.raises(FileNotFoundError):
         cv_run(tmp_path)
     assert client.search_runs([mlflow.get_experiment_by_name("t18").experiment_id]) == []
+
+
+def test_cv_run_logs_auc_pr_of_each_fold_for_paired_comparisons(client, package_dir):
+    # T39 compares variants fold by fold: mean and std alone cannot give the paired differences
+    run_id = cv_run(package_dir)
+    history = client.get_metric_history(run_id, tracking.CV_FOLD_METRIC)
+    assert [m.step for m in history] == [0, 1, 2, 3, 4]
+    mean = client.get_run(run_id).data.metrics["cv_auc_pr"]
+    assert sum(m.value for m in history) / 5 == pytest.approx(mean)
+
+
+def test_cv_folds_are_the_same_for_every_variant(client, package_dir):
+    # same seed and same y -> same folds, so per-fold values of two variants are comparable
+    from sklearn.linear_model import LogisticRegression
+
+    a = cv_run(package_dir)
+    b = cv_run(package_dir, estimator=LogisticRegression(C=0.01, class_weight="balanced"))
+    steps = lambda r: [m.step for m in client.get_metric_history(r, tracking.CV_FOLD_METRIC)]  # noqa: E731
+    assert steps(a) == steps(b) == [0, 1, 2, 3, 4]

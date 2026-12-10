@@ -38,6 +38,9 @@ CV_METRIC_NAMES = (
     "train_cv_gap",  # mean train recall - mean CV recall; > 0.05 is the flagged alarm
     "cv_recall_at_p015",  # pooled out-of-fold, no std: reported only, AUC-PR decides
 )
+# AUC-PR of each fold, logged with step = fold index (0..4). The same seed gives the same folds
+# for every variant, so T39 can take the paired per-fold differences between two runs.
+CV_FOLD_METRIC = "cv_auc_pr_fold"
 CV_THRESHOLD = 0.5  # fixed: the real threshold is chosen on validation (T14), not here
 CV_FOLDS = 5
 
@@ -181,5 +184,7 @@ def log_cv_run(
         )
         mlflow.set_tags({"git_commit": _git_commit(), "evaluation": "cv_train"})
         mlflow.log_metrics(metrics)
+        for fold, score in enumerate(scores):
+            mlflow.log_metric(CV_FOLD_METRIC, score["val_auc_pr"], step=fold)
         mlflow.log_artifacts(str(package_dir), artifact_path="model_package")
         return run.info.run_id
