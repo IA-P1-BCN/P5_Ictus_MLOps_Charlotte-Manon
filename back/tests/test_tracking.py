@@ -1,0 +1,133 @@
+import mlflow
+import pytest
+
+from ictus import tracking
+
+
+def test_metric_names_are_the_fixed_set():
+    assert tracking.METRIC_NAMES == (
+        "val_recall",
+        "val_precision",
+        "val_f1",
+        "val_auc_roc",
+        "val_auc_pr",
+        "train_val_gap",
+    )
+
+
+def test_routine_metrics_never_use_the_test_prefix():
+    assert not any(name.startswith("test_") for name in tracking.METRIC_NAMES)
+
+
+Y_TRUE = [0, 0, 1, 1]
+Y_PROBA = [0.1, 0.6, 0.4, 0.9]
+
+
+def test_compute_metrics_returns_the_fixed_keys():
+    metrics = tracking.compute_metrics(Y_TRUE, Y_PROBA, threshold=0.5)
+    assert tuple(metrics) == tracking.METRIC_NAMES[:-1]  # everything but the gap
+
+
+def test_compute_metrics_at_threshold_half():
+    # predictions at 0.5 are [0, 1, 0, 1]: 1 of 2 positives found, 1 of 2 alarms right
+    m = tracking.compute_metrics(Y_TRUE, Y_PROBA, threshold=0.5)
+    assert m["val_recall"] == pytest.approx(0.5)
+    assert m["val_precision"] == pytest.approx(0.5)
+    assert m["val_f1"] == pytest.approx(0.5)
+    assert m["val_auc_roc"] == pytest.approx(0.75)
+    assert m["val_auc_pr"] == pytest.approx(5 / 6)
+
+
+def test_lower_threshold_raises_recall_and_lowers_precision():
+    # predictions at 0.3 are [0, 1, 1, 1]
+    m = tracking.compute_metrics(Y_TRUE, Y_PROBA, threshold=0.3)
+    assert m["val_recall"] == pytest.approx(1.0)
+    assert m["val_precision"] == pytest.approx(2 / 3)
+
+
+@pytest.fixture
+def client(tmp_path):
+    """A throw-away MLflow store, so tests never touch ./mlruns or the Docker server."""
+    mlflow.set_tracking_uri(f"sqlite:///{tmp_path / 'mlflow.db'}")
+    exp_id = mlflow.create_experiment("t18", artifact_location=(tmp_path / "art").as_uri())
+    mlflow.set_experiment(experiment_id=exp_id)
+    return mlflow.MlflowClient()
+
+
+@pytest.fixture
+def package_dir(tmp_path):
+    """Stands in for the pyfunc package that T20 will build."""
+    d = tmp_path / "pkg"
+    d.mkdir()
+    (d / "MLmodel").write_text("fake package")
+    return d
+
+
+def run(package_dir, **overrides):
+    kwargs = dict(
+        run_name="lr",
+        params={"model": "logreg", "C": 1.0},
+        y_train=[0, 0, 1, 1],
+        p_train=[0.1, 0.2, 0.8, 0.9],  # recall 1.0 at 0.5
+        y_val=Y_TRUE,
+        p_val=Y_PROBA,  # recall 0.5 at 0.5
+        threshold=0.5,
+        seed=42,
+        data_version="split-v1",
+        package_dir=package_dir,
+    )
+    kwargs.update(overrides)
+    return tracking.log_run(**kwargs)
+
+
+def test_log_run_logs_exactly_the_fixed_metrics(client, package_dir):
+    run_id = run(package_dir)
+    assert set(client.get_run(run_id).data.metrics) == set(tracking.METRIC_NAMES)
+
+
+def test_two_different_models_expose_the_same_keys(client, package_dir):
+    a = run(package_dir, run_name="logreg")
+    b = run(package_dir, run_name="keras", p_val=[0.2, 0.3, 0.7, 0.8])
+    assert set(client.get_run(a).data.metrics) == set(client.get_run(b).data.metrics)
+
+
+def test_gap_is_train_recall_minus_validation_recall(client, package_dir):
+    metrics = client.get_run(run(package_dir)).data.metrics
+    assert metrics["train_val_gap"] == pytest.approx(1.0 - 0.5)
+
+
+def test_no_test_metric_is_logged(client, package_dir):
+    metrics = client.get_run(run(package_dir)).data.metrics
+    assert not any(name.startswith("test_") for name in metrics)
+
+
+def test_params_seed_threshold_data_version_and_commit_are_logged(client, package_dir):
+    data = client.get_run(run(package_dir)).data
+    assert data.params["model"] == "logreg"
+    assert data.params["C"] == "1.0"
+    assert data.params["threshold"] == "0.5"
+    assert data.params["seed"] == "42"
+    assert data.params["data_version"] == "split-v1"
+    assert data.tags["git_commit"]
+
+
+def test_the_given_package_is_logged(client, package_dir):
+    run_id = run(package_dir)
+    paths = [f.path for f in client.list_artifacts(run_id, "model_package")]
+    assert "model_package/MLmodel" in paths
+
+
+def test_final_test_metrics_are_logged_on_the_chosen_run(client, package_dir):
+    run_id = run(package_dir)  # stored threshold is 0.5
+    returned = tracking.log_final_test_metrics(run_id, Y_TRUE, Y_PROBA)
+    logged = client.get_run(run_id).data.metrics
+    assert set(returned) == set(tracking.TEST_METRIC_NAMES)
+    assert logged["test_recall"] == pytest.approx(0.5)
+    assert set(tracking.TEST_METRIC_NAMES) <= set(logged)
+
+
+def test_final_test_evaluation_refuses_a_second_call(client, package_dir):
+    run_id = run(package_dir)
+    tracking.log_final_test_metrics(run_id, Y_TRUE, Y_PROBA)
+    with pytest.raises(RuntimeError):
+        tracking.log_final_test_metrics(run_id, Y_TRUE, Y_PROBA)
