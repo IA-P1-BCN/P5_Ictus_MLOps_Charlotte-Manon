@@ -14,3 +14,15 @@ repos:
         files: ^back/
       - id: ruff-format
         files: ^back/
+
+  # Tests run on `git push`, not on commit: they get slow, and a TDD commit may be red on purpose.
+  # One-time per clone: `cd back && uv run pre-commit install --hook-type pre-push`.
+  - repo: local
+    hooks:
+      - id: pytest
+        name: pytest
+        entry: bash -c 'cd back && uv run pytest -q'
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
