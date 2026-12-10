@@ -19,7 +19,11 @@ The project SHALL compare median and KNN filling, each with and without the `bmi
 
 #### Scenario: Traceable runs
 - **WHEN** the runs are read in MLflow
-- **THEN** each has the shared metric names, the tags `imputer`, `bmi_flag` and `evaluation=cv_train`, and its model package
+- **THEN** each of the four variants is one run with the same metric names under the `cv_` prefix, the tags `imputer`, `bmi_flag` and `evaluation=cv_train`, and a model package refit on the whole train set
+
+#### Scenario: Metrics of a cross-validated run
+- **WHEN** a variant is logged
+- **THEN** fold means and standard deviations are logged under `cv_` names, no `val_` name is used, and `cv_recall_at_p015` is computed on the pooled out-of-fold predictions
 
 #### Scenario: Recorded choice
 - **WHEN** the comparison ends
