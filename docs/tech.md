@@ -96,7 +96,7 @@ One `mlflow.pyfunc` model holding the model, the fitted preprocessor and `config
 passes raw fields and does no preprocessing.
 
 ```python
-model = mlflow.pyfunc.load_model(f"runs:/{run_id}/model_package")
+model = mlflow.pyfunc.load_model(model_uri)   # MLFLOW_MODEL_URI, e.g. models:/ictus/1
 result = model.predict(patients)            # patients: DataFrame, one row per patient
 version = model.metadata.metadata["model_version"]
 threshold = model.metadata.metadata["threshold"]
@@ -131,9 +131,16 @@ A DataFrame with one row per input row, in the same order.
 ### Version
 
 The package is saved with `metadata={"model_version": <string>, "threshold": <float>}`, taken from
-`config.json`. A retrained model gets a new `model_version`. The run id is not stored in the
-package (it does not exist yet when the package is built): the API knows it because it is the run
-it was configured to load.
+`config.json`. A retrained model gets a new `model_version`.
+
+### Registry and run id
+
+The package of the chosen run (`runs:/<run_id>/model_package`) is registered in the MLflow model
+registry as `ictus`. The API loads the registry version named in `MLFLOW_MODEL_URI`.
+
+The run id is not stored in the package (it does not exist yet when the package is built), and
+`model.metadata.run_id` is empty. The API reads it from the registry:
+`MlflowClient().get_model_version("ictus", version).run_id`.
 
 ## 3. API contract
 
