@@ -5,12 +5,20 @@ One preprocessing pipeline fitted on train only and reused by training and servi
 
 ## ADDED Requirements
 
-### Requirement: Missing BMI handled with a flag
-The preprocessor SHALL replace a missing `bmi` with a train-only median and SHALL add a `bmi_missing` indicator.
+### Requirement: Missing BMI is filled in a selectable way
+The preprocessor SHALL fill a missing `bmi` with either a train-only median or a train-only KNN estimate (5 neighbours), and SHALL add a `bmi_missing` indicator only when the flag is selected. The default is median with the flag until issue #73 decides.
 
-#### Scenario: Missing BMI handled with a flag
-- **WHEN** a patient has a null `bmi`
+#### Scenario: Median with the flag
+- **WHEN** a patient has a null `bmi` and the default is used
 - **THEN** the output has a numeric `bmi` and `bmi_missing` equal to 1
+
+#### Scenario: Flag off
+- **WHEN** the flag is not selected
+- **THEN** the output has no `bmi_missing` column
+
+#### Scenario: KNN estimate
+- **WHEN** KNN is selected and a patient has a null `bmi`
+- **THEN** `bmi` is estimated from the nearest train rows on the other variables, scaled, without the target
 
 #### Scenario: Median from train only
 - **WHEN** the preprocessor is fitted
@@ -18,7 +26,7 @@ The preprocessor SHALL replace a missing `bmi` with a train-only median and SHAL
 
 #### Scenario: Non-missing BMI untouched
 - **WHEN** a patient has `bmi` 31.2
-- **THEN** the output keeps 31.2 (before scaling) and `bmi_missing` is 0
+- **THEN** the output keeps 31.2 (before scaling) and `bmi_missing`, if present, is 0
 
 ### Requirement: Glucose flag
 The preprocessor SHALL add `high_glucose` equal to 1 when `avg_glucose_level` is at least 126 mg/dL.
@@ -84,7 +92,7 @@ The preprocessor SHALL produce the same columns in the same order for any valid 
 
 #### Scenario: Column order
 - **WHEN** a single-row DataFrame with columns in another order is given
-- **THEN** the output columns are in the training order
+- **THEN** the output columns are in the training order for the selected options
 
 ### Requirement: Invalid input is rejected
 The preprocessor SHALL raise a clear error when a required column is absent.

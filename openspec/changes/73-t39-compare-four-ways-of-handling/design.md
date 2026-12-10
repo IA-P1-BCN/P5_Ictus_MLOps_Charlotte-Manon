@@ -1,0 +1,32 @@
+# Design
+
+## Context
+
+See proposal.md. `bmi` is blank for 201 of 5,110 patients. Train has 149 strokes and validation about 50, so one validation patient moves recall by about 2 points.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Isolate the effect of the filling method and of the flag.
+
+**Non-Goals:**
+- Choosing the final model or threshold (T21, T14).
+
+## Decisions
+
+- **Four runs, a 2 x 2 grid** (median or KNN, flag or not). Alternative: only median+flag against KNN+flag, rejected because it cannot show whether the flag matters.
+- **5-fold stratified cross-validation on train** (seed 42), same folds for all runs. Alternative: compare on validation, rejected as too noisy.
+- **AUC-PR, and recall at precision >= 0.15**. Alternative: recall at threshold 0.5, rejected because a run can win just by flagging more people.
+- **KNN** uses `KNNImputer(n_neighbors=5)` after encoding and `StandardScaler`, so that large-valued columns such as glucose do not dominate the distance. The scaler ignores blank values when fitted. The target is never an input.
+- **Tags** `evaluation=cv_train` keep these runs out of the validation-based ranking of T21.
+
+## Decision rule (proposed, to confirm before the first run)
+
+- KNN replaces the median only if its mean AUC-PR is higher by more than the fold standard deviation.
+- The flag is kept only if the flagged run is higher than the unflagged one by more than the fold standard deviation.
+
+## Risks / Trade-offs
+
+- Differences smaller than the noise → the rule falls back to the simpler option.
+- A flag that scores better can still be a data-collection artefact → state it as a limit whatever the result.
+- T18 and T20 are not done yet → decide right after T10 from this task's own cross-validation, and log the runs in MLflow afterwards.

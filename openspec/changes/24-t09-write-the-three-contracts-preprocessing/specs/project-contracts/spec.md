@@ -18,11 +18,11 @@ The API contract SHALL define the raw patient fields, allow a null `bmi`, and of
 
 #### Scenario: Optional BMI
 - **WHEN** a client omits `bmi` or sends null
-- **THEN** the contract says the request is valid and the model uses the missing flag
+- **THEN** the contract says the request is valid and the server fills the value as chosen in issue #73
 
 #### Scenario: Derived values
 - **WHEN** a client looks for `bmi_missing` or `high_glucose` in the request
-- **THEN** the contract says they are computed server-side and must not be sent
+- **THEN** the contract says they are computed server-side and a request that sends them, or any unknown field, gets a 422
 
 #### Scenario: Error format
 - **WHEN** a request is invalid
