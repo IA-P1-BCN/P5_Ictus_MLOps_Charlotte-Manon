@@ -118,7 +118,7 @@ registered model URI, API URL and allowed origins. `.env` is git-ignored; never 
 - Stratified 60/20/20 split (seed 42). Model and decision threshold are chosen on validation; the test set
   is looked at once.
 - Every preprocessing step is fitted on train only, in one pipeline reused by training and serving.
-- At least five MLflow runs with the same metric names; the final model is picked by a written rule
+- At least five MLflow runs with the same metric names (`val_*`; cross-validated runs on train use `cv_*`, see DECISIONS §5); the final model is picked by a written rule
   (to be added here once decided).
 
 ## Workflow
