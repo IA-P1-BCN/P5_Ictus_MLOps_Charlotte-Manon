@@ -3,7 +3,8 @@ FROM python:3.12-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.10 /uv /usr/local/bin/uv
 
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy PATH="/app/.venv/bin:$PATH"
+# UV_NO_CACHE: otherwise uv's download cache stays in the layer (it doubled the image size).
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_NO_CACHE=1 PATH="/app/.venv/bin:$PATH"
 WORKDIR /app
 
 # Dependencies first (cached until pyproject.toml / uv.lock change), then the code.
