@@ -6,7 +6,7 @@ GitHub issue #23 (T08): A single code path for training and serving avoids leaka
 
 ## What Changes
 
-- One sklearn pipeline implementing DECISIONS 4b: median imputation + `bmi_missing` flag, `high_glucose` flag (>= 126), `Never_worked` merged into `children`, one-hot with `handle_unknown=ignore` (no dropped column), scaling. Saved with joblib.
+- One sklearn pipeline implementing DECISIONS 4b: blank `bmi` filled by median or KNN, with or without the `bmi_missing` flag (default median + flag until #73 decides), `high_glucose` flag (>= 126), `Never_worked` merged into `children`, one-hot with `handle_unknown=ignore` (no dropped column), scaling. Saved with joblib.
 
 ## Capabilities
 
