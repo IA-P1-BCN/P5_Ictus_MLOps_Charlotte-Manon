@@ -35,6 +35,12 @@ def test_lint_runs_ruff_check_and_format_check():
     assert "ruff format --check" in cmds
 
 
+def test_lint_fails_when_a_notebook_is_not_stripped():
+    # The pre-commit hook only protects whoever installed it; CI protects everyone.
+    cmds = _commands(_workflow()["jobs"]["lint"])
+    assert "nbstripout --verify" in cmds
+
+
 def test_tests_job_runs_pytest_with_the_locked_dependencies():
     cmds = _commands(_workflow()["jobs"]["tests"])
     assert "uv sync --locked" in cmds
