@@ -158,3 +158,85 @@ def test_train_test_gap_is_zero_when_test_recall_equals_train_recall(client, pac
     run_id = run(package_dir)
     returned = tracking.log_final_test_metrics(run_id, [0, 0, 1, 1], [0.1, 0.2, 0.8, 0.9])
     assert returned["train_test_gap"] == pytest.approx(0.0)
+
+
+# --- T39 / cross-validated runs (train only) ---------------------------------------------
+
+CV_MEANS = ("cv_recall", "cv_precision", "cv_f1", "cv_auc_roc", "cv_auc_pr")
+
+
+def cv_data(n=300, seed=0):
+    import numpy as np
+
+    rng = np.random.default_rng(seed)
+    X = rng.normal(size=(n, 3))
+    y = (X[:, 0] + rng.normal(scale=1.0, size=n) > 1.0).astype(int)
+    return X, y
+
+
+def cv_run(package_dir, **overrides):
+    from sklearn.linear_model import LogisticRegression
+
+    X, y = cv_data()
+    kwargs = dict(
+        run_name="cv-median-flag",
+        params={"imputer": "median", "bmi_flag": True},
+        estimator=LogisticRegression(class_weight="balanced"),
+        X_train=X,
+        y_train=y,
+        seed=42,
+        data_version="split-v1",
+        package_dir=package_dir,
+    )
+    kwargs.update(overrides)
+    return tracking.log_cv_run(**kwargs)
+
+
+def test_cv_metric_names_are_the_agreed_set():
+    assert tracking.CV_METRIC_NAMES == (
+        *CV_MEANS,
+        *(f"{n}_std" for n in CV_MEANS),
+        "train_cv_gap",
+        "cv_recall_at_p015",
+    )
+
+
+def test_cv_metrics_never_use_val_or_test_prefix():
+    assert not any(n.startswith(("val_", "test_")) for n in tracking.CV_METRIC_NAMES)
+
+
+def test_cv_run_logs_the_fixed_metrics_and_tags(client, package_dir):
+    run_id = cv_run(package_dir)
+    data = client.get_run(run_id).data
+    assert set(data.metrics) == set(tracking.CV_METRIC_NAMES)
+    assert data.tags["evaluation"] == "cv_train"
+    assert data.params["threshold"] == "0.5"
+    assert data.params["n_folds"] == "5"
+    assert [f.path for f in client.list_artifacts(run_id)] == ["model_package"]
+
+
+def test_cv_run_is_reproducible_with_the_same_seed(client, package_dir):
+    a = client.get_run(cv_run(package_dir)).data.metrics
+    b = client.get_run(cv_run(package_dir)).data.metrics
+    assert a == b
+
+
+def test_cv_recall_at_p015_is_the_best_recall_with_precision_at_least_015():
+    # scores sorted: 0.9(1) 0.8(0) 0.7(1) 0.6(0) 0.5(0) 0.4(0) 0.3(0) 0.2(1) 0.1(0)
+    y = [1, 0, 1, 0, 0, 0, 0, 1, 0]
+    p = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1]
+    # at 0.2 all 3 positives are found with precision 3/8 = 0.375 >= 0.15
+    assert tracking.recall_at_precision(y, p, 0.15) == pytest.approx(1.0)
+    # at 0.9 only: recall 1/3, precision 1.0; no threshold has precision >= 0.99 and recall 1
+    assert tracking.recall_at_precision(y, p, 0.99) == pytest.approx(1 / 3)
+
+
+def test_cv_run_refuses_a_package_dir_without_mlmodel(client, tmp_path):
+    with pytest.raises(FileNotFoundError):
+        cv_run(tmp_path)
+
+
+def test_cv_run_logs_nothing_when_the_package_is_missing(client, tmp_path):
+    with pytest.raises(FileNotFoundError):
+        cv_run(tmp_path)
+    assert client.search_runs([mlflow.get_experiment_by_name("t18").experiment_id]) == []
