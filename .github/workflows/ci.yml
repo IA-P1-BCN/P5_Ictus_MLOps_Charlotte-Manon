@@ -25,6 +25,8 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
+      # Exits 1 if a notebook still has outputs or execution metadata (hook not installed, or skipped).
+      - run: uv run nbstripout --verify ../notebooks/*.ipynb
 
   tests:
     runs-on: ubuntu-latest
