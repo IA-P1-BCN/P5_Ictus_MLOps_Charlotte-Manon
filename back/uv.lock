@@ -779,6 +779,7 @@ dev = [
     { name = "nbstripout" },
     { name = "pre-commit" },
     { name = "pytest" },
+    { name = "pyyaml" },
     { name = "ruff" },
     { name = "seaborn" },
 ]
@@ -809,6 +810,7 @@ dev = [
     { name = "nbstripout", specifier = ">=0.9.2" },
     { name = "pre-commit", specifier = ">=4.7.0" },
     { name = "pytest", specifier = ">=9.2.0" },
+    { name = "pyyaml", specifier = ">=6.0.4" },
     { name = "ruff", specifier = ">=0.17.6" },
     { name = "seaborn", specifier = ">=0.13.2" },
 ]

@@ -23,9 +23,16 @@ Stroke-risk **classification** prototype for hospital F5 (IA School P5, Neural N
 ## Layout
 
 Existing: `notebooks/01_eda.ipynb` (Intro / Loading / Exploration / Cleaning decisions / Analysis / Conclusion done; every stroke-related view runs on the train split; the closing reflection is still to be written by the team), `data/`, `briefing.md`.
-Chosen structure (`docs/DECISIONS.md` §9, **not** the briefing's suggested one; `back/` skeleton exists (T03), the rest is not created yet): `back/` (`pyproject.toml`, `uv.lock`, `src/ictus/` ML package: config, data/split, preprocessing, models, train, evaluate, tune, packaging; `api/` FastAPI + `db/`; `alembic/`; `tests/`; `models/`; `Dockerfile`), `front/streamlit/` (and `front/react/` later), `notebooks/`, `reports/figures/`, `docs/`, `docker-compose.yml`, `.github/workflows/ci.yml`. Briefing mapping: `src/` → `back/src/ictus/`, `api/` → `back/api/`, `modelos/` → `back/models/`.
+Chosen structure (`docs/DECISIONS.md` §9, **not** the briefing's suggested one; built so far: `back/` skeleton (T03), `back/api/` FastAPI with a dummy model (T26), `back/Dockerfile`, `docker-compose.yml`, `front/streamlit/` placeholder page (T17, T30); the rest is not created yet): `back/` (`pyproject.toml`, `uv.lock`, `src/ictus/` ML package: config, data/split, preprocessing, models, train, evaluate, tune, packaging; `api/` FastAPI + `db/`; `alembic/`; `tests/`; `models/`; `Dockerfile`), `front/streamlit/` (and `front/react/` later), `notebooks/`, `reports/figures/`, `docs/`, `docker-compose.yml`, `.github/workflows/ci.yml`. Briefing mapping: `src/` → `back/src/ictus/`, `api/` → `back/api/`, `modelos/` → `back/models/`.
 Keep one preprocessing code path used by training **and** serving; a second copy in the app is the classic train/serve skew bug.
 Notebooks are committed **stripped** (`nbstripout`); the rendered EDA goes to `reports/` as HTML.
+
+## Commands
+
+From `back/` (Python 3.12, uv): `uv sync` · `uv run pytest` · `uv run ruff check . && uv run ruff format --check .` (`uv run ruff format .` to fix).
+From the root: `docker compose up --build -d` (postgres, mlflow, api, streamlit; needs `.env` from `.env.example`) · `docker compose ps` · `docker compose logs <service>` · `docker compose down` (`-v` also deletes the data volumes).
+Local URLs: Streamlit `localhost:8501`, API Swagger `localhost:8000/docs`, MLflow `localhost:5001` (not 5000: macOS AirPlay uses it). Postgres is not published on the host.
+The `api` and `mlflow` services share one image (`back/Dockerfile`); `front/streamlit/` has its own `pyproject.toml` and `uv.lock`. `/predict` is a dummy until T27.
 
 ## Git and workflow
 
