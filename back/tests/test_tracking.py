@@ -158,3 +158,135 @@ def test_train_test_gap_is_zero_when_test_recall_equals_train_recall(client, pac
     run_id = run(package_dir)
     returned = tracking.log_final_test_metrics(run_id, [0, 0, 1, 1], [0.1, 0.2, 0.8, 0.9])
     assert returned["train_test_gap"] == pytest.approx(0.0)
+
+
+# --- T39 / cross-validated runs (train only) ---------------------------------------------
+
+CV_MEANS = ("cv_recall", "cv_precision", "cv_f1", "cv_auc_roc", "cv_auc_pr")
+
+
+def cv_data(n=300, seed=0):
+    import numpy as np
+
+    rng = np.random.default_rng(seed)
+    X = rng.normal(size=(n, 3))
+    y = (X[:, 0] + rng.normal(scale=1.0, size=n) > 1.0).astype(int)
+    return X, y
+
+
+def cv_run(package_dir, **overrides):
+    from sklearn.linear_model import LogisticRegression
+
+    X, y = cv_data()
+    kwargs = dict(
+        run_name="cv-median-flag",
+        params={"imputer": "median", "bmi_flag": True},
+        estimator=LogisticRegression(class_weight="balanced"),
+        X_train=X,
+        y_train=y,
+        seed=42,
+        data_version="split-v1",
+        package_dir=package_dir,
+    )
+    kwargs.update(overrides)
+    return tracking.log_cv_run(**kwargs)
+
+
+def test_cv_metric_names_are_the_agreed_set():
+    assert tracking.CV_METRIC_NAMES == (
+        *CV_MEANS,
+        *(f"{n}_std" for n in CV_MEANS),
+        "train_cv_gap",
+        "cv_recall_at_p015",
+    )
+
+
+def test_cv_metrics_never_use_val_or_test_prefix():
+    assert not any(n.startswith(("val_", "test_")) for n in tracking.CV_METRIC_NAMES)
+
+
+def test_cv_run_logs_the_fixed_metrics_and_tags(client, package_dir):
+    run_id = cv_run(package_dir)
+    data = client.get_run(run_id).data
+    assert set(data.metrics) == {*tracking.CV_METRIC_NAMES, tracking.CV_FOLD_METRIC}
+    assert data.tags["evaluation"] == "cv_train"
+    assert data.params["threshold"] == "0.5"
+    assert data.params["n_folds"] == "5"
+    assert [f.path for f in client.list_artifacts(run_id)] == ["model_package"]
+
+
+def test_cv_run_is_reproducible_with_the_same_seed(client, package_dir):
+    a = client.get_run(cv_run(package_dir)).data.metrics
+    b = client.get_run(cv_run(package_dir)).data.metrics
+    assert a == b
+
+
+def test_cv_recall_at_p015_is_the_best_recall_with_precision_at_least_015():
+    # scores sorted: 0.9(1) 0.8(0) 0.7(1) 0.6(0) 0.5(0) 0.4(0) 0.3(0) 0.2(1) 0.1(0)
+    y = [1, 0, 1, 0, 0, 0, 0, 1, 0]
+    p = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1]
+    # at 0.2 all 3 positives are found with precision 3/8 = 0.375 >= 0.15
+    assert tracking.recall_at_precision(y, p, 0.15) == pytest.approx(1.0)
+    # at 0.9 only: recall 1/3, precision 1.0; no threshold has precision >= 0.99 and recall 1
+    assert tracking.recall_at_precision(y, p, 0.99) == pytest.approx(1 / 3)
+
+
+def test_cv_run_refuses_a_package_dir_without_mlmodel(client, tmp_path):
+    with pytest.raises(FileNotFoundError):
+        cv_run(tmp_path)
+
+
+def test_cv_run_logs_nothing_when_the_package_is_missing(client, tmp_path):
+    with pytest.raises(FileNotFoundError):
+        cv_run(tmp_path)
+    assert client.search_runs([mlflow.get_experiment_by_name("t18").experiment_id]) == []
+
+
+def test_cv_run_logs_auc_pr_of_each_fold_for_paired_comparisons(client, package_dir):
+    # T39 compares variants fold by fold: mean and std alone cannot give the paired differences
+    run_id = cv_run(package_dir)
+    history = client.get_metric_history(run_id, tracking.CV_FOLD_METRIC)
+    assert [m.step for m in history] == [0, 1, 2, 3, 4]
+    mean = client.get_run(run_id).data.metrics["cv_auc_pr"]
+    assert sum(m.value for m in history) / 5 == pytest.approx(mean)
+
+
+def test_cv_folds_are_the_same_for_every_variant(client, package_dir):
+    # same seed and same y -> same folds, so per-fold values of two variants are comparable
+    from sklearn.linear_model import LogisticRegression
+
+    a = cv_run(package_dir)
+    b = cv_run(package_dir, estimator=LogisticRegression(C=0.01, class_weight="balanced"))
+    steps = lambda r: [m.step for m in client.get_metric_history(r, tracking.CV_FOLD_METRIC)]  # noqa: E731
+    assert steps(a) == steps(b) == [0, 1, 2, 3, 4]
+
+
+def test_cv_run_keeps_column_names_for_a_pipeline_that_selects_by_name(client, package_dir):
+    # the T08 preprocessor finds the raw fields by name: a bare numpy array would crash fold 1
+    import pandas as pd
+    from sklearn.compose import ColumnTransformer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    X, y = cv_data()
+    frame = pd.DataFrame(X, columns=["age", "bmi", "avg_glucose_level"])
+    pipe = make_pipeline(
+        ColumnTransformer([("num", StandardScaler(), ["age", "bmi"])]),
+        LogisticRegression(class_weight="balanced"),
+    )
+    run_id = cv_run(package_dir, estimator=pipe, X_train=frame, y_train=pd.Series(y))
+    assert set(client.get_run(run_id).data.metrics) >= set(tracking.CV_METRIC_NAMES)
+
+
+def test_cv_run_sets_the_tags_it_is_given(client, package_dir):
+    run_id = cv_run(package_dir, tags={"imputer": "knn", "bmi_flag": "false"})
+    tags = client.get_run(run_id).data.tags
+    assert tags["imputer"] == "knn"
+    assert tags["bmi_flag"] == "false"
+    assert tags["evaluation"] == "cv_train"  # always set, the caller cannot drop it
+
+
+def test_cv_run_cannot_override_the_evaluation_tag(client, package_dir):
+    run_id = cv_run(package_dir, tags={"evaluation": "validation"})
+    assert client.get_run(run_id).data.tags["evaluation"] == "cv_train"

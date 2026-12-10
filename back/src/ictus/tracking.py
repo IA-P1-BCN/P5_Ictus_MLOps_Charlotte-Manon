@@ -5,13 +5,17 @@ from pathlib import Path
 
 import mlflow
 import numpy as np
+import pandas as pd
+from sklearn.base import clone
 from sklearn.metrics import (
     average_precision_score,
     f1_score,
+    precision_recall_curve,
     precision_score,
     recall_score,
     roc_auc_score,
 )
+from sklearn.model_selection import StratifiedKFold
 
 METRIC_NAMES = (
     "val_recall",
@@ -27,6 +31,20 @@ TEST_METRIC_NAMES = tuple(n.replace("val_", "test_", 1) for n in METRIC_NAMES[:-
 # What the final test step writes: the test metrics + train recall - test recall (> 0.05 = alarm).
 FINAL_METRIC_NAMES = (*TEST_METRIC_NAMES, "train_test_gap")
 
+# Cross-validated runs on train only (T39). Mean and std over the folds, hence no `val_` prefix.
+_CV_BASE = ("cv_recall", "cv_precision", "cv_f1", "cv_auc_roc", "cv_auc_pr")
+CV_METRIC_NAMES = (
+    *_CV_BASE,
+    *(f"{n}_std" for n in _CV_BASE),
+    "train_cv_gap",  # mean train recall - mean CV recall; > 0.05 is the flagged alarm
+    "cv_recall_at_p015",  # pooled out-of-fold, no std: reported only, AUC-PR decides
+)
+# AUC-PR of each fold, logged with step = fold index (0..4). The same seed gives the same folds
+# for every variant, so T39 can take the paired per-fold differences between two runs.
+CV_FOLD_METRIC = "cv_auc_pr_fold"
+CV_THRESHOLD = 0.5  # fixed: the real threshold is chosen on validation (T14), not here
+CV_FOLDS = 5
+
 
 def compute_metrics(y_true, y_proba, threshold: float) -> dict[str, float]:
     """Validation metrics. recall/precision/F1 use the threshold; the AUCs do not."""
@@ -38,6 +56,12 @@ def compute_metrics(y_true, y_proba, threshold: float) -> dict[str, float]:
         "val_auc_roc": float(roc_auc_score(y_true, y_proba)),
         "val_auc_pr": float(average_precision_score(y_true, y_proba)),
     }
+
+
+def recall_at_precision(y_true, y_proba, min_precision: float) -> float:
+    """Best recall reachable with precision >= min_precision (0.0 if none does)."""
+    precision, recall, _ = precision_recall_curve(y_true, y_proba)
+    return float(max(recall[precision >= min_precision], default=0.0))
 
 
 def _git_commit() -> str:
@@ -106,3 +130,68 @@ def log_final_test_metrics(run_id: str, y_test, p_test) -> dict[str, float]:
     for name, value in metrics.items():
         client.log_metric(run_id, name, value)
     return metrics
+
+
+def log_cv_run(
+    *,
+    run_name,
+    params,
+    estimator,
+    X_train,
+    y_train,
+    seed,
+    data_version,
+    package_dir,
+    tags=None,
+) -> str:
+    """Log one 5-fold CV run on the train set only. Returns the MLflow run id.
+
+    `tags` are extra run tags (T39: `imputer`, `bmi_flag`); `evaluation=cv_train` always wins.
+
+    `estimator` is an UNFITTED pipeline (imputer and scaler inside): it is cloned and fitted on
+    each fold's training rows only, so nothing leaks. `package_dir` is the pipeline refitted on
+    the whole train set and saved as a pyfunc package elsewhere (T20); it is logged as is.
+    Validation and test data cannot come in.
+    """
+    if not (Path(package_dir) / "MLmodel").is_file():
+        raise FileNotFoundError(f"No pyfunc package (MLmodel file) in {package_dir}")
+    # Keep the column names: the T08 preprocessor selects the raw fields by name.
+    X_train = X_train if hasattr(X_train, "iloc") else pd.DataFrame(X_train)
+    y_train = np.asarray(y_train)
+    folds = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=seed)
+
+    scores, train_recalls = [], []
+    oof = np.zeros(len(y_train))  # out-of-fold probabilities, pooled for recall at precision
+    for fit_idx, eval_idx in folds.split(X_train, y_train):
+        model = clone(estimator).fit(X_train.iloc[fit_idx], y_train[fit_idx])
+        p_eval = model.predict_proba(X_train.iloc[eval_idx])[:, 1]
+        p_fit = model.predict_proba(X_train.iloc[fit_idx])[:, 1]
+        oof[eval_idx] = p_eval
+        scores.append(compute_metrics(y_train[eval_idx], p_eval, CV_THRESHOLD))
+        train_recalls.append(recall_score(y_train[fit_idx], p_fit >= CV_THRESHOLD, zero_division=0))
+
+    metrics = {}
+    for name in _CV_BASE:
+        values = [s[name.replace("cv_", "val_", 1)] for s in scores]
+        metrics[name] = float(np.mean(values))
+        metrics[f"{name}_std"] = float(np.std(values))
+    metrics["train_cv_gap"] = float(np.mean(train_recalls) - metrics["cv_recall"])
+    metrics["cv_recall_at_p015"] = recall_at_precision(y_train, oof, 0.15)
+
+    with mlflow.start_run(run_name=run_name) as run:
+        mlflow.log_params(
+            {
+                **params,
+                "threshold": CV_THRESHOLD,
+                "n_folds": CV_FOLDS,
+                "seed": seed,
+                "data_version": data_version,
+            }
+        )
+        # evaluation last: a caller's tag cannot move a CV run into the validation ranking
+        mlflow.set_tags({**(tags or {}), "git_commit": _git_commit(), "evaluation": "cv_train"})
+        mlflow.log_metrics(metrics)
+        for fold, score in enumerate(scores):
+            mlflow.log_metric(CV_FOLD_METRIC, score["val_auc_pr"], step=fold)
+        mlflow.log_artifacts(str(package_dir), artifact_path="model_package")
+        return run.info.run_id
