@@ -12,9 +12,15 @@ Assignment: [`briefing.md`](briefing.md) (Spanish). Team decisions: [`docs/DECIS
 
 ## Status
 
-Work in progress. Done: repo and board, short EDA, Python project skeleton.
-To come: split and preprocessing, baselines, Keras network, MLflow runs, API, Streamlit, Docker, PostgreSQL,
-Render deployment. The plan is on the [board](https://github.com/orgs/IA-P1-BCN/projects/78).
+Work in progress. Done: repo and board, short EDA, Python project skeleton, Docker stack (PostgreSQL,
+MLflow server, API skeleton with a dummy model, Streamlit placeholder).
+To come: split and preprocessing, baselines, Keras network, MLflow runs, real `/predict`, Streamlit form,
+PostgreSQL persistence, Render deployment. The plan is on the [board](https://github.com/orgs/IA-P1-BCN/projects/78).
+
+> **To redo once the Docker stack is ready.** The EDA notebook, the split and the tests were run on the
+> host Python (3.14), not in the 3.12 container. When the Docker stack is handed over, rerun everything
+> inside it: the tests, `python -m ictus.split`, and the notebook top to bottom. Then re-render
+> `reports/eda.html` from that run and commit it.
 
 ## Data
 

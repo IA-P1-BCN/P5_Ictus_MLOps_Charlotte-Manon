@@ -76,7 +76,7 @@ Other EDA facts to carry on: target 249 / 5,110 (4.87%); always-"no" accuracy 95
 
 ## 6. MLflow
 
-- MLflow server **in Docker (local)**, backed by PostgreSQL, artifacts in a volume.
+- MLflow server **in Docker (local)**, backed by PostgreSQL, artifacts in a volume. (amended 2026-12-10) Published on host port **5001** (macOS AirPlay Receiver owns 5000 and answers 403), bound to `127.0.0.1`. It runs from the same `back/Dockerfile` image as the API, so client and server versions match `uv.lock`.
 - At least 5 runs, same metrics on all: recall, precision, F1, AUC-ROC, AUC-PR, train/val gap (computed on validation). Test metrics are logged only for the final model.
 - Planned runs: LR, RF, Keras base, Keras + class_weight, Keras + Dropout/L2, then Optuna trials as nested runs.
 - Model bundle = one `mlflow.pyfunc` model packaging the Keras model + the joblib preprocessor + `config.json`, with an input signature.
@@ -126,6 +126,7 @@ P5_Ictus_MLOps_Charlotte-Manon/
 - **PostgreSQL from the start** (SQLAlchemy 2 + Alembic). One instance, two databases (MLflow and app). Table `predictions`: inputs, probability, threshold, label, model version, timestamp.
 - README warning: public dataset, **never enter real patient data**.
 - Render: deploy **API + Streamlit** (2 services). TensorFlow is heavy: try `tensorflow-cpu` first, ONNX export only if the image or start-up time is too big.
+  (measured 2026-12-10) The `back` image is 3.4 GB and importing mlflow + pandas + scikit-learn + TensorFlow already takes **687 MB of RAM** (FastAPI alone: 48 MB), above the 512 MB of the small Render plans (check current plans at T33). Splitting dependency groups would only slim the MLflow server image, since the API needs mlflow and TensorFlow to load the pyfunc. To decide together before T20: serve through ONNX (`onnxruntime`) without TensorFlow, or pay for a bigger plan. Not a handoff yet.
 
 ## 11. Deliverables
 
@@ -143,7 +144,7 @@ Principle: whoever owns a chain owns its upstream step; hand-offs happen at stab
 | MLOps | T19 LR + RF runs; T22 Optuna | T18 logging helper; T20 model package (LR first, Keras swapped in later); T19 Keras runs |
 | Evaluation | T23 test evaluation; T24 importance; T25 report | T21 selection rule (shared) |
 | App | T28 Streamlit; T29 endpoint tests | T26 API skeleton; T27 `/predict` |
-| Infra (all Docker and database, done early) | | T17 MLflow server; T30 Dockerfiles + api service in compose (postgres + mlflow come with T17, streamlit joins once T28 exists); T31-T32 PostgreSQL + persistence; T33 Render |
+| Infra (all Docker and database, done early) | | T17 MLflow server; T30 Dockerfiles + api service in compose (postgres + mlflow come with T17; done 2026-12-10 with a placeholder streamlit page that T28 replaces); T31-T32 PostgreSQL + persistence; T33 Render |
 | Docs | T34 README | T35-T36 clean-clone test and demo (shared) |
 
 Order rules: T20 (package, built around the LR baseline first) and T18 (helper, logs the package it is given) both need only T17 and meet in T19; T21 selection ranks the Optuna run (T22) with the base runs.
