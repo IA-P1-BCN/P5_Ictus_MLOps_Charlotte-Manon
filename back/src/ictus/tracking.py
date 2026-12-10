@@ -5,6 +5,7 @@ from pathlib import Path
 
 import mlflow
 import numpy as np
+import pandas as pd
 from sklearn.base import clone
 from sklearn.metrics import (
     average_precision_score,
@@ -141,8 +142,11 @@ def log_cv_run(
     seed,
     data_version,
     package_dir,
+    tags=None,
 ) -> str:
     """Log one 5-fold CV run on the train set only. Returns the MLflow run id.
+
+    `tags` are extra run tags (T39: `imputer`, `bmi_flag`); `evaluation=cv_train` always wins.
 
     `estimator` is an UNFITTED pipeline (imputer and scaler inside): it is cloned and fitted on
     each fold's training rows only, so nothing leaks. `package_dir` is the pipeline refitted on
@@ -151,15 +155,17 @@ def log_cv_run(
     """
     if not (Path(package_dir) / "MLmodel").is_file():
         raise FileNotFoundError(f"No pyfunc package (MLmodel file) in {package_dir}")
-    X_train, y_train = np.asarray(X_train), np.asarray(y_train)
+    # Keep the column names: the T08 preprocessor selects the raw fields by name.
+    X_train = X_train if hasattr(X_train, "iloc") else pd.DataFrame(X_train)
+    y_train = np.asarray(y_train)
     folds = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=seed)
 
     scores, train_recalls = [], []
     oof = np.zeros(len(y_train))  # out-of-fold probabilities, pooled for recall at precision
     for fit_idx, eval_idx in folds.split(X_train, y_train):
-        model = clone(estimator).fit(X_train[fit_idx], y_train[fit_idx])
-        p_eval = model.predict_proba(X_train[eval_idx])[:, 1]
-        p_fit = model.predict_proba(X_train[fit_idx])[:, 1]
+        model = clone(estimator).fit(X_train.iloc[fit_idx], y_train[fit_idx])
+        p_eval = model.predict_proba(X_train.iloc[eval_idx])[:, 1]
+        p_fit = model.predict_proba(X_train.iloc[fit_idx])[:, 1]
         oof[eval_idx] = p_eval
         scores.append(compute_metrics(y_train[eval_idx], p_eval, CV_THRESHOLD))
         train_recalls.append(recall_score(y_train[fit_idx], p_fit >= CV_THRESHOLD, zero_division=0))
@@ -182,7 +188,8 @@ def log_cv_run(
                 "data_version": data_version,
             }
         )
-        mlflow.set_tags({"git_commit": _git_commit(), "evaluation": "cv_train"})
+        # evaluation last: a caller's tag cannot move a CV run into the validation ranking
+        mlflow.set_tags({**(tags or {}), "git_commit": _git_commit(), "evaluation": "cv_train"})
         mlflow.log_metrics(metrics)
         for fold, score in enumerate(scores):
             mlflow.log_metric(CV_FOLD_METRIC, score["val_auc_pr"], step=fold)

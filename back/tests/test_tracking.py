@@ -259,3 +259,34 @@ def test_cv_folds_are_the_same_for_every_variant(client, package_dir):
     b = cv_run(package_dir, estimator=LogisticRegression(C=0.01, class_weight="balanced"))
     steps = lambda r: [m.step for m in client.get_metric_history(r, tracking.CV_FOLD_METRIC)]  # noqa: E731
     assert steps(a) == steps(b) == [0, 1, 2, 3, 4]
+
+
+def test_cv_run_keeps_column_names_for_a_pipeline_that_selects_by_name(client, package_dir):
+    # the T08 preprocessor finds the raw fields by name: a bare numpy array would crash fold 1
+    import pandas as pd
+    from sklearn.compose import ColumnTransformer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    X, y = cv_data()
+    frame = pd.DataFrame(X, columns=["age", "bmi", "avg_glucose_level"])
+    pipe = make_pipeline(
+        ColumnTransformer([("num", StandardScaler(), ["age", "bmi"])]),
+        LogisticRegression(class_weight="balanced"),
+    )
+    run_id = cv_run(package_dir, estimator=pipe, X_train=frame, y_train=pd.Series(y))
+    assert set(client.get_run(run_id).data.metrics) >= set(tracking.CV_METRIC_NAMES)
+
+
+def test_cv_run_sets_the_tags_it_is_given(client, package_dir):
+    run_id = cv_run(package_dir, tags={"imputer": "knn", "bmi_flag": "false"})
+    tags = client.get_run(run_id).data.tags
+    assert tags["imputer"] == "knn"
+    assert tags["bmi_flag"] == "false"
+    assert tags["evaluation"] == "cv_train"  # always set, the caller cannot drop it
+
+
+def test_cv_run_cannot_override_the_evaluation_tag(client, package_dir):
+    run_id = cv_run(package_dir, tags={"evaluation": "validation"})
+    assert client.get_run(run_id).data.tags["evaluation"] == "cv_train"
