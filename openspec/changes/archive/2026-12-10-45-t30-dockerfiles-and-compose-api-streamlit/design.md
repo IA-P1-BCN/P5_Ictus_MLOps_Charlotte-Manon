@@ -17,5 +17,6 @@ Whole stack in one command (docs/DECISIONS.md §10). T17 and T30 were done in on
 
 ## Risks / Trade-offs
 
-- `ictus-back` is about 6 GB (TensorFlow and full MLflow in one dependency list). Fine locally; for Render (T33) split dependency groups and try `tensorflow-cpu` (DECISIONS §10).
+- `ictus-back` is 3.4 GB (was 6.2 GB before `UV_NO_CACHE=1`); TensorFlow alone is 1.4 GB. Fine locally.
+- **Render (T33)**: measured RAM after imports is 687 MB with TensorFlow (224 MB mlflow/pandas/sklearn, 48 MB FastAPI alone), above the 512 MB of the small Render plans (check the current plans at T33). Splitting dependency groups only slims the MLflow server image, not the API, which needs mlflow + TensorFlow to load the pyfunc. The fix to evaluate is ONNX (`onnxruntime`) serving without TensorFlow, a decision for both teammates (impacts T09 and T20).
 - The first build is slow (several minutes); later builds are cached.
