@@ -20,13 +20,15 @@ See proposal.md. `bmi` is blank for 201 of 5,110 patients. Train has 149 strokes
 - **AUC-PR decides, recall at precision >= 0.15 is reported.** AUC-PR is computed per fold (mean and std). Recall at precision >= 0.15 is computed once on the pooled out-of-fold predictions, so it has no fold std. Alternative: per fold, rejected because about 30 strokes per fold is too noisy.
 - **Metric names**: `cv_recall`, `cv_precision`, `cv_f1`, `cv_auc_roc`, `cv_auc_pr` (fold means), the same with `_std`, `train_cv_gap` (on recall) and `cv_recall_at_p015` (pooled). Alternative: reuse the `val_` names and rely on the tag, rejected because CV and validation numbers would share a column in MLflow. A CV logging function is added to `ictus.tracking` as a follow-up to T18.
 - **One MLflow run per variant** (four runs, no parent or child runs). Its model package is the pipeline refit on the whole train set; fold models are not stored.
-- **KNN** uses `KNNImputer(n_neighbors=5)` after encoding and `StandardScaler`, so that large-valued columns such as glucose do not dominate the distance. The scaler ignores blank values when fitted. The target is never an input.
+- **KNN** uses `KNNImputer(n_neighbors=5)` after encoding and `StandardScaler`, so that large-valued columns such as glucose do not dominate the distance. The scaler ignores blank values when fitted. Neither the target nor the `bmi_missing` flag is an input of the distance: a flag in it would pull the rows with a blank `bmi` toward each other.
 - **Tags** `evaluation=cv_train` keep these runs out of the validation-based ranking of T21.
 
 ## Decision rule (proposed, to confirm before the first run)
 
-- KNN replaces the median only if its mean AUC-PR is higher by more than the fold standard deviation.
-- The flag is kept only if the flagged run's mean AUC-PR is higher than the unflagged one's by more than the fold standard deviation.
+The four runs share their folds, so each comparison is paired: take the AUC-PR difference (variant minus baseline) in each fold, then its mean and standard deviation across folds.
+
+- KNN replaces the median only if the mean difference (KNN minus median, both with the flag) is larger than the standard deviation of those differences.
+- The flag is kept only if the mean difference (with minus without the flag, using the filling method chosen above) is larger than the standard deviation of those differences.
 
 ## Risks / Trade-offs
 
