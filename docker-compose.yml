@@ -31,6 +31,7 @@ services:
       - --port=5000
       - --backend-store-uri=postgresql+psycopg://${POSTGRES_USER:?set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/mlflow
       - --serve-artifacts
+      - --allowed-hosts=mlflow:5000,localhost:*,127.0.0.1:*
       - --artifacts-destination=/mlflow-artifacts
     ports:
       # localhost only (no authentication). Host port 5001 because macOS AirPlay Receiver owns 5000.
