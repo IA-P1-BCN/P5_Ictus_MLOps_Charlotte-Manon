@@ -24,6 +24,8 @@ METRIC_NAMES = (
 
 # Same keys with the `test_` prefix. Only log_final_test_metrics() may write them.
 TEST_METRIC_NAMES = tuple(n.replace("val_", "test_", 1) for n in METRIC_NAMES[:-1])
+# What the final test step writes: the test metrics + train recall - test recall (> 0.05 = alarm).
+FINAL_METRIC_NAMES = (*TEST_METRIC_NAMES, "train_test_gap")
 
 
 def compute_metrics(y_true, y_proba, threshold: float) -> dict[str, float]:
@@ -70,6 +72,8 @@ def log_run(
     Only train and validation data come in: the test set cannot be logged from here.
     `package_dir` is a saved pyfunc package built elsewhere (T20); it is logged as is.
     """
+    if not (Path(package_dir) / "MLmodel").is_file():
+        raise FileNotFoundError(f"No pyfunc package (MLmodel file) in {package_dir}")
     metrics = compute_metrics(y_val, p_val, threshold)
     train_recall = recall_score(y_train, np.asarray(p_train) >= threshold, zero_division=0)
     metrics["train_val_gap"] = float(train_recall - metrics["val_recall"])
@@ -91,12 +95,14 @@ def log_final_test_metrics(run_id: str, y_test, p_test) -> dict[str, float]:
     """
     client = mlflow.MlflowClient()
     data = client.get_run(run_id).data
-    if any(name.startswith("test_") for name in data.metrics):
+    if any(name in data.metrics for name in FINAL_METRIC_NAMES):
         raise RuntimeError(
             f"Run {run_id} already has test metrics: the test set is looked at once."
         )
     scored = compute_metrics(y_test, p_test, float(data.params["threshold"]))
     metrics = {k.replace("val_", "test_", 1): v for k, v in scored.items()}
+    train_recall = data.metrics["train_val_gap"] + data.metrics["val_recall"]
+    metrics["train_test_gap"] = float(train_recall - metrics["test_recall"])
     for name, value in metrics.items():
         client.log_metric(run_id, name, value)
     return metrics

@@ -121,9 +121,9 @@ def test_final_test_metrics_are_logged_on_the_chosen_run(client, package_dir):
     run_id = run(package_dir)  # stored threshold is 0.5
     returned = tracking.log_final_test_metrics(run_id, Y_TRUE, Y_PROBA)
     logged = client.get_run(run_id).data.metrics
-    assert set(returned) == set(tracking.TEST_METRIC_NAMES)
+    assert set(returned) == set(tracking.FINAL_METRIC_NAMES)
     assert logged["test_recall"] == pytest.approx(0.5)
-    assert set(tracking.TEST_METRIC_NAMES) <= set(logged)
+    assert set(tracking.FINAL_METRIC_NAMES) <= set(logged)
 
 
 def test_final_test_evaluation_refuses_a_second_call(client, package_dir):
@@ -131,3 +131,30 @@ def test_final_test_evaluation_refuses_a_second_call(client, package_dir):
     tracking.log_final_test_metrics(run_id, Y_TRUE, Y_PROBA)
     with pytest.raises(RuntimeError):
         tracking.log_final_test_metrics(run_id, Y_TRUE, Y_PROBA)
+
+
+def test_log_run_refuses_a_missing_package_dir(client, tmp_path):
+    with pytest.raises(FileNotFoundError):
+        run(tmp_path / "nope")
+    assert client.search_runs([client.get_experiment_by_name("t18").experiment_id]) == []
+
+
+def test_log_run_refuses_a_package_dir_without_mlmodel(client, tmp_path):
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    with pytest.raises(FileNotFoundError):
+        run(empty)
+    assert client.search_runs([client.get_experiment_by_name("t18").experiment_id]) == []
+
+
+def test_final_test_metrics_include_the_train_test_gap(client, package_dir):
+    run_id = run(package_dir)  # train recall 1.0, validation recall 0.5
+    returned = tracking.log_final_test_metrics(run_id, Y_TRUE, Y_PROBA)  # test recall 0.5
+    assert returned["train_test_gap"] == pytest.approx(0.5)
+    assert client.get_run(run_id).data.metrics["train_test_gap"] == pytest.approx(0.5)
+
+
+def test_train_test_gap_is_zero_when_test_recall_equals_train_recall(client, package_dir):
+    run_id = run(package_dir)
+    returned = tracking.log_final_test_metrics(run_id, [0, 0, 1, 1], [0.1, 0.2, 0.8, 0.9])
+    assert returned["train_test_gap"] == pytest.approx(0.0)
