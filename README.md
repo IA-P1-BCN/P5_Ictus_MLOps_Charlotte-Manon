@@ -12,9 +12,9 @@ Assignment: [`briefing.md`](briefing.md) (Spanish). Team decisions: [`docs/DECIS
 
 ## Status
 
-Work in progress. Done: repo and board, short EDA, Python project skeleton, Docker stack (PostgreSQL,
-MLflow server, API skeleton with a dummy model, Streamlit placeholder).
-To come: split and preprocessing, baselines, Keras network, MLflow runs, real `/predict`, Streamlit form,
+Work in progress. Done: repo and board, short EDA, Python project skeleton, data loader and stratified split,
+Docker stack (PostgreSQL, MLflow server, API skeleton with a dummy model, Streamlit placeholder).
+To come: preprocessing, baselines, Keras network, MLflow runs, real `/predict`, Streamlit form,
 PostgreSQL persistence, Render deployment. The plan is on the [board](https://github.com/orgs/IA-P1-BCN/projects/78).
 
 > **To redo once the Docker stack is ready.** The EDA notebook, the split and the tests were run on the
@@ -54,6 +54,7 @@ Run them from `back/`:
 uv run pytest                  # tests
 uv run ruff check . && uv run ruff format --check .   # the one check command (lint + format, CI runs it)
 uv run ruff format .           # fix formatting when the check fails
+uv run python -m ictus.split   # write the shared 60/20/20 split to data/splits/ (seed 42)
 ```
 
 ## Run the whole stack with Docker
