@@ -51,7 +51,7 @@ Board: https://github.com/orgs/IA-P1-BCN/projects/78 · Repo: `IA-P1-BCN/P5_Ictu
 
 ## 4b. Preprocessing decisions from the first EDA (`notebooks/01_eda.ipynb`, 2026-12-09)
 
-Evidence is in the notebook (Exploration items 1-9). Numbers are on the full 5,110 rows; they are rechecked on train after the split.
+Evidence is in the notebook (Exploration items 1-9). Numbers are on the full 5,110 rows; they were rechecked on train (3,065 rows) in the Analysis section, item 9 of the notebook: every stroke rate moves by less than 1 point, every Spearman by less than 0.02, and no decision changes.
 
 | # | Issue (evidence) | Decision | Why |
 |---|---|---|---|
