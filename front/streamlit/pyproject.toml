@@ -1,0 +1,9 @@
+[project]
+name = "ictus-streamlit"
+version = "0.1.0"
+description = "Streamlit front-end, a client of the Ictus API (HTTP only)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "httpx>=0.29.0",
+    "streamlit>=1.60.0",
+]
