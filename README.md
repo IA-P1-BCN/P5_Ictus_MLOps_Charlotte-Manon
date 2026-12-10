@@ -26,7 +26,7 @@ Render deployment. The plan is on the [board](https://github.com/orgs/IA-P1-BCN/
 ## Requirements
 
 - [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you; the project pins `>=3.12,<3.13`).
-- Docker, later, for the full stack.
+- Docker (with Compose) for the full stack.
 
 ## Install
 
@@ -50,21 +50,47 @@ uv run ruff check . && uv run ruff format --check .   # the one check command (l
 uv run ruff format .           # fix formatting when the check fails
 ```
 
+## Run the whole stack with Docker
+
+From the project root, after `cp .env.example .env` (set at least `POSTGRES_PASSWORD`):
+
+```bash
+docker compose up --build -d    # postgres, mlflow, api, streamlit; waits for each healthcheck
+docker compose ps               # every service should say "healthy"
+docker compose down             # stop (data kept); add -v to also delete the data volumes
+```
+
+| Service | URL (localhost only) | Notes |
+|---|---|---|
+| Streamlit | http://localhost:8501 | placeholder page until the form (T28) |
+| API | http://localhost:8000/docs | Swagger; `/predict` is a **dummy** until T27 |
+| MLflow | http://localhost:5001 | backed by Postgres, artifacts in the `mlflow_artifacts` volume. Port 5001 because macOS AirPlay uses 5000 |
+
+Postgres is not published on the host (reach it with `docker compose exec postgres psql -U ictus`).
+It holds two databases: `ictus` (the app) and `mlflow`. The API and MLflow share one image built from
+`back/Dockerfile` with `uv sync --frozen`, so versions match `uv.lock` exactly. To log runs from your
+machine, set `MLFLOW_TRACKING_URI=http://localhost:5001`. Use a password without `@`, `:` or `/`
+(it ends up in a connection URL).
+
 ## Project layout
 
 ```
 back/
   pyproject.toml, uv.lock      # project and pinned dependencies
   src/ictus/                   # ML package (split, preprocessing, models, training, evaluation, packaging)
+  api/                         # FastAPI app (main.py, schemas.py)
   tests/
+  Dockerfile                   # image shared by the API and the MLflow server
+front/streamlit/               # Streamlit app, its own pyproject.toml, uv.lock and Dockerfile
+docker/postgres/               # init script creating the `mlflow` database
+docker-compose.yml             # postgres, mlflow, api, streamlit
 notebooks/                     # 01_eda.ipynb (committed without outputs)
 docs/DECISIONS.md              # confirmed team decisions
 openspec/                      # one spec change per board task
 data/                          # CSV, git-ignored
 ```
 
-Planned: `back/api/` (FastAPI, `/health` and `/predict`), `back/alembic/` (PostgreSQL migrations),
-`front/streamlit/`, `docker-compose.yml`, `reports/`.
+Planned: `back/alembic/` (PostgreSQL migrations), `reports/`.
 
 ## Environment variables
 
