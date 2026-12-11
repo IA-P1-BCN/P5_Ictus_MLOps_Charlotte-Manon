@@ -191,11 +191,12 @@ def test_unseen_gender_encodes_as_all_zeros(fitted, gender):
     assert encoded[["gender_Female", "gender_Male"]].iloc[0].tolist() == [0, 0]
 
 
-def test_never_worked_is_encoded_as_children(fitted):
-    pd.testing.assert_frame_equal(
-        encode(fitted, one_patient(work_type="Never_worked")),
-        encode(fitted, one_patient(work_type="children")),
-    )
+@pytest.mark.parametrize("age", [18.0, 50.0])
+def test_never_worked_belongs_to_no_work_type(fitted, age):
+    # An adult who never worked must not be scored as a child.
+    encoded = encode(fitted, one_patient(age=age, work_type="Never_worked"))
+
+    assert encoded.filter(like="work_type_").iloc[0].tolist() == [0, 0, 0, 0]
 
 
 def test_unknown_smoking_status_is_its_own_level(fitted):

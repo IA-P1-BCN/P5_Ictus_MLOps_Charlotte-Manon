@@ -17,7 +17,7 @@ See proposal.md. Project decisions are in `docs/DECISIONS.md` §4b and the inter
 ## Decisions
 
 - **One `Pipeline` in `ictus.preprocessing`, three steps**: derived fields (pick the ten fields by
-  name, merge `Never_worked`, add the flags), encoding (`ColumnTransformer`), `bmi` filling.
+  name, add the flags), encoding (`ColumnTransformer`), `bmi` filling.
 - **Filling after encoding.** KNN needs the other variables as scaled numbers. `StandardScaler`
   ignores blank values when fitted, so the median option shares the same steps. Alternative:
   fill first with `SimpleImputer`, rejected because KNN would need a second encoding.
@@ -26,6 +26,8 @@ See proposal.md. Project decisions are in `docs/DECISIONS.md` §4b and the inter
   together they outweighed age and glucose (#86). `bmi_missing` and the target are never inputs.
 - **An absent `bmi` column is an error**, like any other field. An unknown value is a blank: the API
   fills an omitted `bmi` with null before calling the package (#87).
+- **`Never_worked` is not a listed category**, so it encodes as all zeros. It was first merged
+  into `children`, which would score an adult who never worked as a child.
 - **Categories are listed in the code**, so a small training fold cannot change the output columns.
   A value outside the list encodes as all zeros. Alternative: learn them from train, rejected
   because the contract fixes the columns.

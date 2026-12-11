@@ -73,7 +73,7 @@ Rules:
 | Missing `bmi` | median of train, or KNN (5 neighbours; the distance uses scaled `age` and `avg_glucose_level`, `hypertension`, `heart_disease` and `high_glucose`; not the one-hot columns, the target or `bmi_missing`). Median with the flag is the default until T39 (#73) decides |
 | `bmi_missing` | 1 when `bmi` was missing, else 0; the column exists only when `bmi_flag` is true |
 | `high_glucose` | 1 when `avg_glucose_level` >= 126, computed before scaling |
-| `work_type` | `Never_worked` is merged into `children` |
+| `work_type` | `Never_worked` has no column of its own: all four `work_type` columns are 0, at any age |
 | `smoking_status` | `Unknown` stays its own category |
 | Unseen category | all zeros for that variable, no error (`non-binary` and `Other` both end up here) |
 | Scaling | `age`, `avg_glucose_level` and `bmi` are standardised; 0/1 columns are not |
