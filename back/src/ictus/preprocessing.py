@@ -18,6 +18,7 @@ BINARY = ["hypertension", "heart_disease"]
 CATEGORIES = {
     "gender": ["Female", "Male"],
     "ever_married": ["No", "Yes"],
+    # `Never_worked` is left out on purpose: all zeros, so an adult is not scored as a child.
     "work_type": ["Govt_job", "Private", "Self-employed", "children"],
     "Residence_type": ["Rural", "Urban"],
     "smoking_status": ["Unknown", "formerly smoked", "never smoked", "smokes"],
@@ -26,7 +27,7 @@ RAW_FIELDS = [*NUMERIC, *BINARY, *CATEGORIES]
 
 
 class DerivedFields(TransformerMixin, BaseEstimator):
-    """Pick the raw fields by name, merge the rare work type and add the flags."""
+    """Pick the raw fields by name and add the flags."""
 
     def __init__(self, bmi_flag: bool = True):
         self.bmi_flag = bmi_flag
@@ -42,7 +43,6 @@ class DerivedFields(TransformerMixin, BaseEstimator):
         if missing:
             raise ValueError(f"Missing columns: {', '.join(missing)}")
         fields = X[RAW_FIELDS].astype(dict.fromkeys(NUMERIC, float))
-        fields["work_type"] = fields["work_type"].replace("Never_worked", "children")
         if self.bmi_flag:
             fields["bmi_missing"] = fields["bmi"].isna().astype(int)
         fields["high_glucose"] = (fields["avg_glucose_level"] >= HIGH_GLUCOSE_MG_DL).astype(int)

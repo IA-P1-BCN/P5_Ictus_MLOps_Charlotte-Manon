@@ -65,12 +65,12 @@ All fitted statistics SHALL come from the train split only.
 - **WHEN** the preprocessor is fitted
 - **THEN** validation and test rows were never passed to `fit`
 
-### Requirement: Rare work type is merged
-The preprocessor SHALL treat `Never_worked` as `children`.
+### Requirement: Never worked belongs to no work type
+The preprocessor SHALL encode `Never_worked` as all zeros in the `work_type` columns, at any age.
 
 #### Scenario: Never worked
 - **WHEN** a patient has work type `Never_worked`
-- **THEN** the encoding equals that of `children`
+- **THEN** no `work_type` column is 1, so the patient is not encoded as `children`
 
 #### Scenario: Other types
 - **WHEN** a patient is `Private`
