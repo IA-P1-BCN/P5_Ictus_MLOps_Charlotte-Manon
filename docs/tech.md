@@ -70,7 +70,7 @@ Rules:
 
 | Step | Rule |
 |---|---|
-| Missing `bmi` | median of train, or KNN (5 neighbours, on scaled values; neither the target nor `bmi_missing` is used in the distance). Median with the flag is the default until T39 (#73) decides |
+| Missing `bmi` | median of train, or KNN (5 neighbours; the distance uses scaled `age` and `avg_glucose_level`, `hypertension`, `heart_disease` and `high_glucose`; not the one-hot columns, the target or `bmi_missing`). Median with the flag is the default until T39 (#73) decides |
 | `bmi_missing` | 1 when `bmi` was missing, else 0; the column exists only when `bmi_flag` is true |
 | `high_glucose` | 1 when `avg_glucose_level` >= 126, computed before scaling |
 | `work_type` | `Never_worked` is merged into `children` |

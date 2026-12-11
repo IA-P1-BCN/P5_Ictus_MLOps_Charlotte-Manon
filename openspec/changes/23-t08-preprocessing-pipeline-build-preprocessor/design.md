@@ -21,7 +21,11 @@ See proposal.md. Project decisions are in `docs/DECISIONS.md` §4b and the inter
 - **Filling after encoding.** KNN needs the other variables as scaled numbers. `StandardScaler`
   ignores blank values when fitted, so the median option shares the same steps. Alternative:
   fill first with `SimpleImputer`, rejected because KNN would need a second encoding.
-- **KNN distance** uses every encoded column except `bmi_missing`; the target is never an input.
+- **KNN distance** uses the scaled `age` and `avg_glucose_level` and the 0/1 health columns
+  (`hypertension`, `heart_disease`, `high_glucose`). The 11 one-hot columns are left out because
+  together they outweighed age and glucose (#86). `bmi_missing` and the target are never inputs.
+- **An absent `bmi` column is an error**, like any other field. An unknown value is a blank: the API
+  fills an omitted `bmi` with null before calling the package (#87).
 - **Categories are listed in the code**, so a small training fold cannot change the output columns.
   A value outside the list encodes as all zeros. Alternative: learn them from train, rejected
   because the contract fixes the columns.

@@ -56,19 +56,19 @@ class DerivedFields(TransformerMixin, BaseEstimator):
 class BmiImputer(TransformerMixin, BaseEstimator):
     """Fill the blank `bmi` of the encoded table, with the median or from the nearest rows.
 
-    Columns are addressed by position. `ignored` columns take no part in the KNN distance.
+    Columns are addressed by position. KNN measures the distance on `distance_columns` only.
     """
 
-    def __init__(self, strategy: str, bmi_column: int, ignored: tuple[int, ...] = ()):
+    def __init__(self, strategy: str, bmi_column: int, distance_columns: tuple[int, ...] = ()):
         self.strategy = strategy
         self.bmi_column = bmi_column
-        self.ignored = ignored
+        self.distance_columns = distance_columns
 
     def fit(self, X, y=None):
         table = np.asarray(X, dtype=float)
         self.n_features_in_ = table.shape[1]
         if self.strategy == "knn":
-            self.used_ = [i for i in range(table.shape[1]) if i not in self.ignored]
+            self.used_ = list(self.distance_columns)
             self.imputer_ = KNNImputer(n_neighbors=KNN_NEIGHBOURS)
         else:
             self.used_ = [self.bmi_column]
@@ -111,11 +111,16 @@ def build_preprocessor(
         ],
         verbose_feature_names_out=False,
     )
-    flag_columns = tuple(len(NUMERIC) + passthrough.index(flag) for flag in flags)
+    # One-hot columns would outweigh age and glucose; a flag would pull blank rows together.
+    # `bmi` is listed because the imputer needs the column it fills.
+    encoded_first = [*NUMERIC, *passthrough]  # the one-hot columns come after these
+    distance_columns = tuple(
+        encoded_first.index(column) for column in [*NUMERIC, *BINARY, "high_glucose"]
+    )
     return Pipeline(
         [
             ("fields", DerivedFields(bmi_flag)),
             ("encode", encode),
-            ("impute", BmiImputer(bmi_imputer, NUMERIC.index("bmi"), flag_columns)),
+            ("impute", BmiImputer(bmi_imputer, NUMERIC.index("bmi"), distance_columns)),
         ]
     )

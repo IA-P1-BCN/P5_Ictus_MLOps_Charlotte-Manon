@@ -18,7 +18,7 @@ The preprocessor SHALL fill a missing `bmi` with either a train-only median or a
 
 #### Scenario: KNN estimate
 - **WHEN** KNN is selected and a patient has a null `bmi`
-- **THEN** `bmi` is estimated from the nearest train rows on the other variables, scaled, without the target and without the `bmi_missing` flag
+- **THEN** `bmi` is estimated from the nearest train rows on `age`, `avg_glucose_level` (both scaled), `hypertension`, `heart_disease` and `high_glucose`, without the categorical variables, the target or the `bmi_missing` flag
 
 #### Scenario: Median from train only
 - **WHEN** the preprocessor is fitted

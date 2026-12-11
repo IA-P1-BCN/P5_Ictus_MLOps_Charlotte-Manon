@@ -148,6 +148,23 @@ def test_knn_estimates_bmi_from_similar_patients(flag):
     assert unscaled(preprocessor, encoded, "bmi") == pytest.approx(34.0)
 
 
+@pytest.mark.parametrize("flag", [True, False])
+def test_categories_do_not_change_the_knn_estimate(train, flag):
+    preprocessor = build_preprocessor("knn", flag).fit(train)
+    other_categories = {
+        "gender": "Male",
+        "ever_married": "No",
+        "work_type": "Govt_job",
+        "Residence_type": "Rural",
+        "smoking_status": "smokes",
+    }
+
+    first = encode(preprocessor, one_patient(bmi=np.nan))
+    second = encode(preprocessor, one_patient(bmi=np.nan, **other_categories))
+
+    assert second["bmi"].iloc[0] == pytest.approx(first["bmi"].iloc[0])
+
+
 def test_statistics_come_from_the_rows_given_to_fit(train):
     preprocessor = build_preprocessor().fit(train)
     unseen = make_patients(seed=3).assign(bmi=60.0, age=80.0)
@@ -198,6 +215,12 @@ def test_columns_are_found_by_name_and_extras_ignored(fitted):
 def test_missing_column_is_named(fitted):
     with pytest.raises(ValueError, match="age"):
         fitted.transform(one_patient().drop(columns="age"))
+
+
+def test_absent_bmi_column_is_an_error(fitted):
+    # An unknown `bmi` is a blank value, not a missing column: the API sends it as null.
+    with pytest.raises(ValueError, match="bmi"):
+        fitted.transform(one_patient().drop(columns="bmi"))
 
 
 @pytest.mark.parametrize(("imputer", "flag"), OPTIONS)
