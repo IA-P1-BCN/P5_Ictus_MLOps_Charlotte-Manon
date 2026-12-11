@@ -2,7 +2,8 @@
 
 ## Context
 
-See proposal.md. Project decisions are in `docs/DECISIONS.md`; this change must follow them.
+See proposal.md. Project decisions are in `docs/DECISIONS.md` §4b and the interface is
+`docs/tech.md` §1; this change follows them.
 
 ## Goals / Non-Goals
 
@@ -11,11 +12,29 @@ See proposal.md. Project decisions are in `docs/DECISIONS.md`; this change must 
 
 **Non-Goals:**
 - Anything owned by another task of the same user story.
+- Checking allowed values and ranges: the API does that.
 
 ## Decisions
 
-- To be detailed in the first step of `/opsx:apply` (rewrite requirements and record the choice and the alternatives here).
+- **One `Pipeline` in `ictus.preprocessing`, three steps**: derived fields (pick the ten fields by
+  name, merge `Never_worked`, add the flags), encoding (`ColumnTransformer`), `bmi` filling.
+- **Filling after encoding.** KNN needs the other variables as scaled numbers. `StandardScaler`
+  ignores blank values when fitted, so the median option shares the same steps. Alternative:
+  fill first with `SimpleImputer`, rejected because KNN would need a second encoding.
+- **KNN distance** uses the scaled `age` and `avg_glucose_level` and the 0/1 health columns
+  (`hypertension`, `heart_disease`, `high_glucose`). The 11 one-hot columns are left out because
+  together they outweighed age and glucose (#86). `bmi_missing` and the target are never inputs.
+- **An absent `bmi` column is an error**, like any other field. An unknown value is a blank: the API
+  fills an omitted `bmi` with null before calling the package (#87).
+- **Categories are listed in the code**, so a small training fold cannot change the output columns.
+  A value outside the list encodes as all zeros. Alternative: learn them from train, rejected
+  because the contract fixes the columns.
+- **Own small `BmiImputer`** over a nested `ColumnTransformer`: it fills one column and keeps the
+  column order of the contract.
 
 ## Risks / Trade-offs
 
-- To be listed during apply, with a mitigation each.
+- A saved preprocessor refers to the classes of `ictus.preprocessing` → the model package (T20)
+  must ship the `ictus` package with it (`log_cv_run` already takes `package_dir`).
+- A new category in future data is silently scored as "none of them" → the API rejects values
+  outside the allowed ones.
