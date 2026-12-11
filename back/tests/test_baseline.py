@@ -1,12 +1,11 @@
 """T10: the logistic regression baseline, scored on validation only."""
 
-import numpy as np
 import pandas as pd
 import pytest
 
 from ictus.models.baseline import build_baseline, evaluate_baselines, run
 from ictus.split import Split, save_split
-from tests.conftest import make_patients
+from tests.conftest import imbalanced_patients
 
 SHARED_METRICS = [
     "val_recall",
@@ -16,14 +15,6 @@ SHARED_METRICS = [
     "val_auc_pr",
     "train_val_gap",
 ]
-
-
-def imbalanced_patients(seed: int) -> pd.DataFrame:
-    """About 8 % strokes, more likely with age, so that there is something to learn."""
-    patients = make_patients(n=1_000, seed=seed)
-    risk = 0.25 * (patients["age"] / patients["age"].max()) ** 3
-    patients["stroke"] = (np.random.default_rng(seed).random(len(patients)) < risk).astype(int)
-    return patients
 
 
 @pytest.fixture(scope="module")
