@@ -44,7 +44,7 @@ Board: https://github.com/orgs/IA-P1-BCN/projects/78 · Repo: `IA-P1-BCN/P5_Ictu
 - Split: **60/20/20 train/val/test, stratified, fixed seed (42)**. Test is looked at **once**, for the final model.
   - Why: with ~5 % positives (~250 of 5110), 20 % test = ~50 positives. Smaller test or val would make recall far too noisy. A fixed seed + saved split keeps both of us comparing the same data.
   - Baseline cross-validation (`StratifiedKFold`, 5 folds) is done on the **train** part only.
-- (amended) `bmi` nulls (201 rows): median placeholder fitted on train only **plus a `bmi_missing` flag** (`SimpleImputer(strategy="median", add_indicator=True)`). See §4b. Under review, see #73.
+- (amended) `bmi` nulls (201 rows): median placeholder fitted on train only **plus a `bmi_missing` flag** (`SimpleImputer(strategy="median", add_indicator=True)`). See §4b. Confirmed by the T39 comparison (§4c).
 - Drop `id`; `gender = Other` (1 row) handled as in §4b; one-hot for categoricals, standardisation for numerics.
 - (amended) The whole EDA that looks at the target (stroke rates, correlations, Q3) is redone on the **train** split only.
 - **One** sklearn `ColumnTransformer`/`Pipeline`, saved with joblib, shared by baseline, Keras and the API (avoids data leakage and train/serve mismatch).
@@ -55,7 +55,7 @@ Evidence is in the notebook (Exploration items 1-9). Numbers are on the full 5,1
 
 | # | Issue (evidence) | Decision | Why |
 |---|---|---|---|
-| 1 | `bmi` missing for 201 patients (3.93%). Not random: older (median 58 vs 44), hypertension 23.4% vs 9.2%, stroke rate 19.9% vs 4.3%, other variables predict the gap (AUC 0.705) | Median placeholder (train only) + `bmi_missing` 0/1 column. The API must accept a null BMI. **Under review, see #73** | Models need a number; the flag carries the information, the placeholder is neutral. Keeps all rows and the 40 strokes in this group |
+| 1 | `bmi` missing for 201 patients (3.93%). Not random: older (median 58 vs 44), hypertension 23.4% vs 9.2%, stroke rate 19.9% vs 4.3%, other variables predict the gap (AUC 0.705) | Median placeholder (train only) + `bmi_missing` 0/1 column. The API must accept a null BMI. **Confirmed by T39, see §4c** | Models need a number; the flag carries the information, the placeholder is neutral. Keeps all rows and the 40 strokes in this group |
 | 2 | EDA used all rows, including future test rows | Split first (60/20/20, stratified, seed 42, saved); redo every stroke-related view on train only; descriptive views (counts, missing, outliers) stay | Test is looked at once |
 | 3 | BMI extremes: 110 rows > 47.5, 13 rows >= 60 (max 97.6), 16 minors >= 40 | Keep all values, no cap. If the neural net suffers from the scale, use a robust scaler | No proof they are errors; none of the 13 has a stroke |
 | 4 | Glucose bimodal (clusters near 90 and 200); 627 rows above the IQR fence, stroke rate 13.4% vs 3.7% | Keep values and add a `high_glucose` flag (glucose >= 126 mg/dL, a fixed clinical threshold, not learned from data) | A real group (diabetic range), not outliers; the IQR rule is misleading on a two-humped variable |
@@ -64,6 +64,26 @@ Evidence is in the notebook (Exploration items 1-9). Numbers are on the full 5,1
 | 7 | `smoking_status = Unknown`: 1,544 rows (30.2%), 682 are minors | Keep as its own level, never read as "never smoked" | Hidden gap, partly a proxy of age |
 
 Other EDA facts to carry on: target 249 / 5,110 (4.87%); always-"no" accuracy 95.1% with recall 0; `id` has no signal (Spearman 0.006); age is the strongest numeric link (Spearman 0.25 on the full data, to be rechecked on train); 229 of 249 strokes are aged 50 or more.
+
+### 4c. Blank `bmi`: median or KNN, with or without the flag (T39, 2026-12-11)
+
+**Chosen: median filling plus the `bmi_missing` flag** (the previous default, now backed by numbers).
+
+Logistic regression baseline, same hyperparameters and `class_weight`, stratified 5-fold on the **train** split only (seed 42, same folds for every variant). Reproduce with `uv run python -m ictus.models.bmi_comparison`.
+
+| Run | Filling | Flag | AUC-PR (mean ± std over folds) | Recall at precision >= 0.15 (pooled) |
+|---|---|---|---|---|
+| A | median | yes | 0.206 ± 0.031 | 0.685 |
+| B | KNN (5) | yes | 0.205 ± 0.031 | 0.685 |
+| C | KNN (5) | no | 0.181 ± 0.021 | 0.611 |
+| D | median | no | 0.181 ± 0.021 | 0.617 |
+
+Rule, confirmed before the first run: folds are compared in pairs, and the more complex option wins only if its mean AUC-PR gain is larger than the standard deviation of the gains.
+
+- KNN over median (B − A): −0.0009, std 0.0006. KNN does not help, so the median stays.
+- Flag over no flag (A − D): +0.0251, std 0.0215. The flag stays. All five folds gain, but unevenly (+0.002 to +0.065), so the margin over the rule is small.
+
+Limit: a blank `bmi` carrying signal is probably about how the data was collected, not about medicine. A clinician who leaves the field empty in the app can raise the score for that reason. State it in the README.
 
 ## 5. Models and metrics
 

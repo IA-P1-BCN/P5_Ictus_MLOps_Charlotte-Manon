@@ -70,7 +70,7 @@ Rules:
 
 | Step | Rule |
 |---|---|
-| Missing `bmi` | median of train, or KNN (5 neighbours; the distance uses scaled `age` and `avg_glucose_level`, `hypertension`, `heart_disease` and `high_glucose`; not the one-hot columns, the target or `bmi_missing`). Median with the flag is the default until T39 (#73) decides |
+| Missing `bmi` | median of train, or KNN (5 neighbours; the distance uses scaled `age` and `avg_glucose_level`, `hypertension`, `heart_disease` and `high_glucose`; not the one-hot columns, the target or `bmi_missing`). Median with the flag is the default, confirmed by T39 (#73) |
 | `bmi_missing` | 1 when `bmi` was missing, else 0; the column exists only when `bmi_flag` is true |
 | `high_glucose` | 1 when `avg_glucose_level` >= 126, computed before scaling |
 | `work_type` | `Never_worked` has no column of its own: all four `work_type` columns are 0, at any age |
@@ -179,7 +179,7 @@ field, including `bmi_missing` and `high_glucose`, is rejected with 422.
 `age`, `avg_glucose_level` and `bmi` may be sent as integers or decimals. The API converts them to
 float before calling the model package, which refuses integers (section 2).
 
-A null or absent `bmi` is valid: the preprocessor inside the package fills it, as T39 (#73) decides.
+A null or absent `bmi` is valid: the preprocessor inside the package fills it (median, as T39 (#73) decided).
 
 Response, 200:
 

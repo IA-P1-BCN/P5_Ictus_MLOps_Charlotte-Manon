@@ -23,7 +23,7 @@ See proposal.md. `bmi` is blank for 201 of 5,110 patients. Train has 149 strokes
 - **KNN** uses `KNNImputer(n_neighbors=5)` after encoding and `StandardScaler`, so that large-valued columns such as glucose do not dominate the distance. The scaler ignores blank values when fitted. Neither the target nor the `bmi_missing` flag is an input of the distance: a flag in it would pull the rows with a blank `bmi` toward each other.
 - **Tags** `evaluation=cv_train` keep these runs out of the validation-based ranking of T21.
 
-## Decision rule (proposed, to confirm before the first run)
+## Decision rule (confirmed by Manon on 2026-12-11, before the first run)
 
 The four runs share their folds, so each comparison is paired: take the AUC-PR difference (variant minus baseline) in each fold, then its mean and standard deviation across folds.
 

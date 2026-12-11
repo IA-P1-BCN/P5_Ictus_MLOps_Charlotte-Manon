@@ -132,6 +132,36 @@ def log_final_test_metrics(run_id: str, y_test, p_test) -> dict[str, float]:
     return metrics
 
 
+def cross_validate(estimator, X_train, y_train, seed) -> tuple[dict[str, float], list[float]]:
+    """5-fold stratified CV on the train set: the CV_METRIC_NAMES and the AUC-PR of each fold.
+
+    `estimator` is an unfitted pipeline, cloned and fitted on each fold's training rows only.
+    """
+    # Keep the column names: the T08 preprocessor selects the raw fields by name.
+    X_train = X_train if hasattr(X_train, "iloc") else pd.DataFrame(X_train)
+    y_train = np.asarray(y_train)
+    folds = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=seed)
+
+    scores, train_recalls = [], []
+    oof = np.zeros(len(y_train))  # out-of-fold probabilities, pooled for recall at precision
+    for fit_idx, eval_idx in folds.split(X_train, y_train):
+        model = clone(estimator).fit(X_train.iloc[fit_idx], y_train[fit_idx])
+        p_eval = model.predict_proba(X_train.iloc[eval_idx])[:, 1]
+        p_fit = model.predict_proba(X_train.iloc[fit_idx])[:, 1]
+        oof[eval_idx] = p_eval
+        scores.append(compute_metrics(y_train[eval_idx], p_eval, CV_THRESHOLD))
+        train_recalls.append(recall_score(y_train[fit_idx], p_fit >= CV_THRESHOLD, zero_division=0))
+
+    metrics = {}
+    for name in _CV_BASE:
+        values = [s[name.replace("cv_", "val_", 1)] for s in scores]
+        metrics[name] = float(np.mean(values))
+        metrics[f"{name}_std"] = float(np.std(values))
+    metrics["train_cv_gap"] = float(np.mean(train_recalls) - metrics["cv_recall"])
+    metrics["cv_recall_at_p015"] = recall_at_precision(y_train, oof, 0.15)
+    return metrics, [s["val_auc_pr"] for s in scores]
+
+
 def log_cv_run(
     *,
     run_name,
@@ -155,28 +185,7 @@ def log_cv_run(
     """
     if not (Path(package_dir) / "MLmodel").is_file():
         raise FileNotFoundError(f"No pyfunc package (MLmodel file) in {package_dir}")
-    # Keep the column names: the T08 preprocessor selects the raw fields by name.
-    X_train = X_train if hasattr(X_train, "iloc") else pd.DataFrame(X_train)
-    y_train = np.asarray(y_train)
-    folds = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=seed)
-
-    scores, train_recalls = [], []
-    oof = np.zeros(len(y_train))  # out-of-fold probabilities, pooled for recall at precision
-    for fit_idx, eval_idx in folds.split(X_train, y_train):
-        model = clone(estimator).fit(X_train.iloc[fit_idx], y_train[fit_idx])
-        p_eval = model.predict_proba(X_train.iloc[eval_idx])[:, 1]
-        p_fit = model.predict_proba(X_train.iloc[fit_idx])[:, 1]
-        oof[eval_idx] = p_eval
-        scores.append(compute_metrics(y_train[eval_idx], p_eval, CV_THRESHOLD))
-        train_recalls.append(recall_score(y_train[fit_idx], p_fit >= CV_THRESHOLD, zero_division=0))
-
-    metrics = {}
-    for name in _CV_BASE:
-        values = [s[name.replace("cv_", "val_", 1)] for s in scores]
-        metrics[name] = float(np.mean(values))
-        metrics[f"{name}_std"] = float(np.std(values))
-    metrics["train_cv_gap"] = float(np.mean(train_recalls) - metrics["cv_recall"])
-    metrics["cv_recall_at_p015"] = recall_at_precision(y_train, oof, 0.15)
+    metrics, fold_auc_pr = cross_validate(estimator, X_train, y_train, seed)
 
     with mlflow.start_run(run_name=run_name) as run:
         mlflow.log_params(
@@ -191,7 +200,7 @@ def log_cv_run(
         # evaluation last: a caller's tag cannot move a CV run into the validation ranking
         mlflow.set_tags({**(tags or {}), "git_commit": _git_commit(), "evaluation": "cv_train"})
         mlflow.log_metrics(metrics)
-        for fold, score in enumerate(scores):
-            mlflow.log_metric(CV_FOLD_METRIC, score["val_auc_pr"], step=fold)
+        for fold, value in enumerate(fold_auc_pr):
+            mlflow.log_metric(CV_FOLD_METRIC, value, step=fold)
         mlflow.log_artifacts(str(package_dir), artifact_path="model_package")
         return run.info.run_id
