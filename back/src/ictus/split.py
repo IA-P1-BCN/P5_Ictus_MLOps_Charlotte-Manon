@@ -49,7 +49,7 @@ def save_split(split: Split, directory: Path = SPLIT_DIR) -> None:
 
 
 def load_part(name: str, directory: Path = SPLIT_DIR) -> pd.DataFrame:
-    """Read one part only, so that training code never has to open the test file."""
+    """Read one part only. The test part is read once, for the final model."""
     path = Path(directory) / f"{name}.csv"
     if not path.exists():
         raise FileNotFoundError(

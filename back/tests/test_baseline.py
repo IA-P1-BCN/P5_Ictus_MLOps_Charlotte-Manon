@@ -6,7 +6,7 @@ import pytest
 
 from ictus.models.baseline import build_baseline, evaluate_baselines, run
 from ictus.split import Split, save_split
-from tests.test_preprocessing import make_patients
+from tests.conftest import make_patients
 
 SHARED_METRICS = [
     "val_recall",
@@ -60,3 +60,15 @@ def test_run_needs_no_test_split_and_saves_the_confusion_matrix(tmp_path):
     run(split_dir=splits, figure_path=figure)
 
     assert figure.stat().st_size > 0
+
+
+@pytest.mark.parametrize("bmi_imputer, bmi_flag", [("knn", True), ("median", False)])
+def test_baseline_takes_the_preprocessor_options(bmi_imputer, bmi_flag):
+    patients = imbalanced_patients(1)
+
+    model = build_baseline(bmi_imputer=bmi_imputer, bmi_flag=bmi_flag)
+    model.fit(patients, patients["stroke"])
+
+    preprocessor = model[0]
+    assert preprocessor.named_steps["impute"].strategy == bmi_imputer
+    assert ("bmi_missing" in preprocessor.get_feature_names_out()) is bmi_flag

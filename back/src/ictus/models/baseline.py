@@ -6,6 +6,7 @@ The threshold stays at 0.5 here; it is tuned on validation in T14.
 """
 
 from pathlib import Path
+from typing import Literal
 
 import numpy as np
 import pandas as pd
@@ -24,10 +25,14 @@ MAX_ITER = 1_000
 FIGURE_PATH = FIGURES_DIR / "baseline_confusion_matrix.png"
 
 
-def build_baseline(class_weight: str | None = "balanced") -> Pipeline:
+def build_baseline(
+    class_weight: str | None = "balanced",
+    bmi_imputer: Literal["median", "knn"] = "median",
+    bmi_flag: bool = True,
+) -> Pipeline:
     """Unfitted preprocessor + logistic regression, on the raw patient fields."""
     model = LogisticRegression(class_weight=class_weight, max_iter=MAX_ITER, random_state=SEED)
-    return Pipeline([("preprocess", build_preprocessor()), ("model", model)])
+    return Pipeline([("preprocess", build_preprocessor(bmi_imputer, bmi_flag)), ("model", model)])
 
 
 def evaluate_baselines(train: pd.DataFrame, val: pd.DataFrame) -> pd.DataFrame:

@@ -7,6 +7,7 @@ import pytest
 from sklearn.base import clone
 
 from ictus.preprocessing import build_preprocessor
+from tests.conftest import make_patients
 
 COLUMNS = [
     "age",
@@ -33,32 +34,6 @@ COLUMNS = [
 ]
 NUMERIC = ["age", "avg_glucose_level", "bmi"]
 OPTIONS = [("median", True), ("median", False), ("knn", True), ("knn", False)]
-
-
-def make_patients(n: int = 200, seed: int = 0) -> pd.DataFrame:
-    rng = np.random.default_rng(seed)
-
-    def pick(*values):
-        return rng.choice(values, size=n)
-
-    patients = pd.DataFrame(
-        {
-            "id": np.arange(n),
-            "gender": pick("Female", "Male"),
-            "age": rng.uniform(1, 82, n).round(1),
-            "hypertension": pick(0, 1),
-            "heart_disease": pick(0, 1),
-            "ever_married": pick("Yes", "No"),
-            "work_type": pick("Private", "Self-employed", "Govt_job", "children", "Never_worked"),
-            "Residence_type": pick("Urban", "Rural"),
-            "avg_glucose_level": rng.uniform(55, 270, n).round(2),
-            "bmi": rng.normal(28, 7, n).round(1),
-            "smoking_status": pick("formerly smoked", "never smoked", "smokes", "Unknown"),
-            "stroke": pick(0, 1),
-        }
-    )
-    patients.loc[patients.index % 10 == 0, "bmi"] = np.nan
-    return patients
 
 
 @pytest.fixture(scope="module")
