@@ -179,7 +179,7 @@ field, including `bmi_missing` and `high_glucose`, is rejected with 422.
 `age`, `avg_glucose_level` and `bmi` may be sent as integers or decimals. The API converts them to
 float before calling the model package, which refuses integers (section 2).
 
-A null or absent `bmi` is valid: the preprocessor inside the package fills it (median, as T39 (#73) decided).
+In the request, a null or omitted `bmi` is valid: the API passes it to the model package as an empty value (NaN) in the `bmi` column, which the preprocessor fills (median, as T39 (#73) decided).
 
 Response, 200:
 

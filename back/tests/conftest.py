@@ -70,3 +70,11 @@ def make_patients(n: int = 200, seed: int = 0) -> pd.DataFrame:
     )
     patients.loc[patients.index % 10 == 0, "bmi"] = np.nan
     return patients
+
+
+def imbalanced_patients(seed: int) -> pd.DataFrame:
+    """About 8 % strokes, more likely with age, so that there is something to learn."""
+    patients = make_patients(n=1_000, seed=seed)
+    risk = 0.25 * (patients["age"] / patients["age"].max()) ** 3
+    patients["stroke"] = (np.random.default_rng(seed).random(len(patients)) < risk).astype(int)
+    return patients

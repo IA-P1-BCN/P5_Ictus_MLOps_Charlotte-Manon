@@ -81,7 +81,7 @@ Logistic regression baseline, same hyperparameters and `class_weight`, stratifie
 Rule, confirmed before the first run: folds are compared in pairs, and the more complex option wins only if its mean AUC-PR gain is larger than the standard deviation of the gains.
 
 - KNN over median (B − A): −0.0009, std 0.0006. KNN does not help, so the median stays.
-- Flag over no flag (A − D): +0.0251, std 0.0215. The flag stays. All five folds gain, but unevenly (+0.002 to +0.065), so the margin over the rule is small.
+- Flag over no flag (A − D): +0.0251, std 0.0215. The flag stays. All five folds gain, but unevenly (+0.002 to +0.065), so the margin over the rule is small. The std is the population one (`ddof=0`, as in the `cv_*_std` metrics); the stricter sample std (`ddof=1`) is 0.024, still under the gain.
 
 Limit: a blank `bmi` carrying signal is probably about how the data was collected, not about medicine. A clinician who leaves the field empty in the app can raise the score for that reason. State it in the README.
 

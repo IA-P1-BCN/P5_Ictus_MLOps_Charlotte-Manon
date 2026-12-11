@@ -5,7 +5,7 @@ import pytest
 
 from ictus.models.bmi_comparison import VARIANTS, choose, compare, paired_gain, run
 from ictus.split import Split, save_split
-from tests.test_baseline import imbalanced_patients
+from tests.conftest import imbalanced_patients
 
 CONSISTENT = [0.03, 0.02, 0.04, 0.02, 0.03]
 UP_AND_DOWN = [0.06, -0.04, 0.05, -0.03, 0.01]
