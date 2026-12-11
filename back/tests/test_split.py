@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from ictus.split import SEED, load_split, make_split, save_split
+from ictus.split import SEED, load_part, load_split, make_split, save_split
 
 PARTS = ("train", "val", "test")
 
@@ -79,3 +79,10 @@ def test_save_then_load_gives_the_same_split(split, tmp_path):
 def test_load_split_without_files_says_how_to_create_them(tmp_path):
     with pytest.raises(FileNotFoundError, match="ictus.split"):
         load_split(tmp_path)
+
+
+def test_one_part_can_be_loaded_without_the_others(split, tmp_path):
+    save_split(split, tmp_path)
+    (tmp_path / "test.csv").unlink()
+
+    assert len(load_part("val", tmp_path)) == len(split.val)

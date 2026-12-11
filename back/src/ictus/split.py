@@ -48,6 +48,16 @@ def save_split(split: Split, directory: Path = SPLIT_DIR) -> None:
         getattr(split, name).to_csv(directory / f"{name}.csv", index=False)
 
 
+def load_part(name: str, directory: Path = SPLIT_DIR) -> pd.DataFrame:
+    """Read one part only, so that training code never has to open the test file."""
+    path = Path(directory) / f"{name}.csv"
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Split file {path} not found. Create it with: uv run python -m ictus.split"
+        )
+    return pd.read_csv(path)
+
+
 def load_split(directory: Path = SPLIT_DIR) -> Split:
     directory = Path(directory)
     missing = [n for n in PART_NAMES if not (directory / f"{n}.csv").exists()]
@@ -56,7 +66,7 @@ def load_split(directory: Path = SPLIT_DIR) -> Split:
             f"Split files {missing} not found in {directory}. "
             "Create them with: uv run python -m ictus.split"
         )
-    return Split(*(pd.read_csv(directory / f"{n}.csv") for n in PART_NAMES))
+    return Split(*(load_part(n, directory) for n in PART_NAMES))
 
 
 def main() -> None:
