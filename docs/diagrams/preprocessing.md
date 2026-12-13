@@ -17,6 +17,9 @@ File: `back/src/ictus/preprocessing.py` · The same code is used for training AN
 | 🟪 Purple | something that is **learned from the train set** (mean, median, neighbours) |
 | 🟥 Red | an error |
 
+> This page is a hand-written copy of `preprocessing.py` (columns, steps, test names):
+> **update it whenever `preprocessing.py` changes.**
+
 ---
 
 ## 1. Overview: 3 steps in a row

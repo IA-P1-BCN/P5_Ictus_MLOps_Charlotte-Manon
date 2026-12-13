@@ -213,9 +213,8 @@ flowchart TD
     FIT["model, history = fit_keras(X_train, y_train, X_val, y_val)<br/><br/>section 4"]
     EP["print: stopped after N epochs, best epoch K<br/>(np.argmin of history val_loss)"]
 
-    PRED["p_train = model.predict(X_train)<br/>p_val = model.predict(X_val)<br/><br/>one probability per patient"]
+    PRED["p_val = model.predict(X_val)<br/><br/>one probability per patient"]
     MET["metrics = compute_metrics(y_val, p_val, THRESHOLD)<br/><br/>val_recall, val_precision, val_f1,<br/>val_auc_roc, val_auc_pr<br/>(same names as the MLflow runs, tracking.py)"]
-    GAP["train_val_gap =<br/>recall on train − recall on validation<br/><br/>above 0.05 = alarm to explain"]
     OUT["🖨️ prints the metrics"]
 
     L --> P1 --> P2
@@ -224,13 +223,13 @@ flowchart TD
     L --> Y
     CAST --> FIT
     Y --> FIT
-    FIT --> EP --> PRED --> MET --> GAP --> OUT
+    FIT --> EP --> PRED --> MET --> OUT
 
     classDef data fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1e3a8a
     classDef step fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d
     classDef learn fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#4c1d95
     class L,Y,OUT data
-    class P2,CAST,FIT,EP,PRED,MET,GAP step
+    class P2,CAST,FIT,EP,PRED,MET step
     class P1 learn
 ```
 
@@ -277,7 +276,7 @@ Validation metrics at threshold 0.5:
   val_f1         0.000
   val_auc_roc    0.848
   val_auc_pr     0.244
-  train_val_gap  0.000
+Train-validation gap: not reported until the threshold is tuned (T14, T19).
 ```
 
 | Line | How to read it |
@@ -286,7 +285,7 @@ Validation metrics at threshold 0.5:
 | `val_recall` and `val_precision` = 0 | **not a bug.** Only ~5 % of patients have a stroke, and the network never goes above 42 %, so at threshold 0.5 it always answers "no" |
 | `val_auc_roc` = 0.848 | the network ranks patients with a stroke above the others well (0.5 = chance) |
 | `val_auc_pr` = 0.244 | more telling here than AUC-ROC. A random model scores about 0.05 (the stroke rate), so 0.244 is clearly better |
-| `train_val_gap` = 0 | not informative yet: recall is 0 on both sides because of the threshold |
+| no train-validation gap | recall is 0 on both sides at 0.5, so a gap of 0 would prove nothing. It comes back with the tuned threshold (T14, T19) |
 
 **Compared with the logistic regression baseline (same split and preprocessor):** the AUC-ROC is the same
 (0.848 vs 0.850) and the AUC-PR is very close (0.244 vs 0.232). With 50 strokes in validation, one patient moves the

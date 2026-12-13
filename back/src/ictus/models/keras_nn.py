@@ -5,12 +5,14 @@ from pathlib import Path
 
 import keras
 import numpy as np
-from sklearn.metrics import recall_score
 
 from ictus.config import MODELS_DIR
 from ictus.preprocessing import build_preprocessor
 from ictus.split import TARGET, load_part
 from ictus.tracking import compute_metrics
+
+MODEL_FILE = "keras_nn.keras"
+THRESHOLD = 0.5  # untuned on purpose: the real threshold is chosen on validation (T14)
 
 
 @dataclass(frozen=True)
@@ -47,7 +49,13 @@ def build_model(n_features: int, config: KerasConfig) -> keras.Sequential:
     return model
 
 
-def fit_keras(X_train, y_train, X_val, y_val, config: KerasConfig | None = None):
+def fit_keras(
+    X_train: np.ndarray,
+    y_train: np.ndarray,
+    X_val: np.ndarray,
+    y_val: np.ndarray,
+    config: KerasConfig | None = None,
+) -> tuple[keras.Sequential, keras.callbacks.History]:
     """Train with early stopping on validation loss; return (model, history).
 
     The seed is set before the network is built: the starting weights are drawn there.
@@ -82,12 +90,12 @@ def load_model(path: Path) -> keras.Model:
     return keras.saving.load_model(Path(path))
 
 
-MODEL_FILE = "keras_nn.keras"
-THRESHOLD = 0.5  # untuned on purpose: the real threshold is chosen on validation (T14)
-
-
 def run() -> None:
-    """Fit on train, score on validation, save the network. The test split is never read."""
+    """Fit on train, score on validation, save the network. The test split is never read.
+
+    Only the bare network is saved, not the fitted preprocessor nor the threshold: it cannot
+    score a raw patient record. The model package (T20) is what does that.
+    """
     train, val = load_part("train"), load_part("val")
     preprocessor = build_preprocessor()
     X_train = preprocessor.fit_transform(train).astype("float32")  # fit on train only
@@ -99,15 +107,14 @@ def run() -> None:
     val_loss = history.history["val_loss"]
     print(f"Stopped after {len(val_loss)} epochs, best epoch {int(np.argmin(val_loss)) + 1}")
 
-    p_train = model.predict(X_train, verbose=0).ravel()
     p_val = model.predict(X_val, verbose=0).ravel()
     metrics = compute_metrics(y_val, p_val, THRESHOLD)
-    train_recall = recall_score(y_train, p_train >= THRESHOLD, zero_division=0)
-    metrics["train_val_gap"] = float(train_recall - metrics["val_recall"])
 
     print(f"Validation metrics at threshold {THRESHOLD}:")
     for name, value in metrics.items():
         print(f"  {name:14s} {value:.3f}")
+    # At 0.5 recall is 0 on train and validation alike: a gap of 0.000 would prove nothing.
+    print("Train-validation gap: not reported until the threshold is tuned (T14, T19).")
 
 
 if __name__ == "__main__":
