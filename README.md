@@ -103,7 +103,7 @@ openspec/                      # one spec change per board task
 data/                          # CSV, git-ignored
 ```
 
-Planned: `back/alembic/` (PostgreSQL migrations), `reports/`.
+Planned: `reports/`. Done: `back/alembic/` (PostgreSQL migrations) and `back/api/db/` (the `predictions` model).
 
 ## Environment variables
 
