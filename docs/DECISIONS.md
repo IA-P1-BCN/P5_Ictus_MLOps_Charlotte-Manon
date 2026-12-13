@@ -147,7 +147,7 @@ P5_Ictus_MLOps_Charlotte-Manon/
 - **PostgreSQL from the start** (SQLAlchemy 2 + Alembic). One instance, two databases (MLflow and app). Table `predictions`: inputs, probability, threshold, label, model version, timestamp.
 - README warning: public dataset, **never enter real patient data**.
 - Render: deploy **API + Streamlit** (2 services). TensorFlow is heavy: try `tensorflow-cpu` first, ONNX export only if the image or start-up time is too big.
-  (measured 2026-12-10) The `back` image is 3.4 GB and importing mlflow + pandas + scikit-learn + TensorFlow already takes **687 MB of RAM** (FastAPI alone: 48 MB), above the 512 MB of the small Render plans (check current plans at T33). Splitting dependency groups would only slim the MLflow server image, since the API needs mlflow and TensorFlow to load the pyfunc. To decide together before T20: serve through ONNX (`onnxruntime`) without TensorFlow, or pay for a bigger plan. Not a handoff yet.
+  (measured 2026-12-10) The `back` image is 3.4 GB and importing mlflow + pandas + scikit-learn + TensorFlow already takes **687 MB of RAM** (FastAPI alone: 48 MB), above the 512 MB of the small Render plans (check current plans at T33). Splitting dependency groups would only slim the MLflow server image, since the API needs mlflow and TensorFlow to load the pyfunc. To decide together before T33 (T20 does not depend on it: `config.json` carries `model_kind`, so the model can be swapped later): serve through ONNX (`onnxruntime`) without TensorFlow, or pay for a bigger plan. Not a handoff yet.
 
 ## 11. Deliverables
 
