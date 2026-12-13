@@ -30,6 +30,8 @@ class StrokePackage(mlflow.pyfunc.PythonModel):
         self.preprocessor = joblib.load(context.artifacts["preprocessor"])
         self.model = joblib.load(context.artifacts["model"])
         self.config = json.loads(Path(context.artifacts["config"]).read_text())
+        if self.config["model_kind"] != "sklearn":  # `predict` calls predict_proba
+            raise ValueError(f"unsupported model_kind: {self.config['model_kind']}")
 
     def predict(self, context, model_input, params=None) -> pd.DataFrame:
         probability = self.model.predict_proba(self.preprocessor.transform(model_input))[:, 1]
@@ -44,6 +46,9 @@ def save_package(preprocessor, model, threshold: float, model_version: str, path
     threshold = float(threshold)  # a numpy float cannot be written in the MLmodel yaml
     if not 0 <= threshold <= 1:  # also false for nan
         raise ValueError(f"threshold must be between 0 and 1, got {threshold}")
+    path = Path(path)
+    if path.is_dir() and any(path.iterdir()):
+        raise FileExistsError(f"package folder is not empty: {path}")
     with tempfile.TemporaryDirectory() as tmp:
         parts = {
             "preprocessor": Path(tmp) / "preprocessor.joblib",
@@ -66,4 +71,4 @@ def save_package(preprocessor, model, threshold: float, model_version: str, path
             metadata={"model_version": model_version, "threshold": threshold},
             artifacts={name: str(file) for name, file in parts.items()},
         )
-    return Path(path)
+    return path

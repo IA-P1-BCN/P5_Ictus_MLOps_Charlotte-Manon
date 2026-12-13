@@ -79,6 +79,7 @@ flowchart TD
     F["threshold = float(threshold)<br/><br/>a numpy float cannot be written in<br/>the MLmodel yaml (found by a test)"]
     V{"0 <= threshold <= 1 ?<br/>(false for nan too)"}
     VE["❌ ValueError, nothing is written<br/>(found by the Codex review)"]
+    FE["a folder that already has content<br/>raises FileExistsError"]
 
     TMP["tempfile.TemporaryDirectory()<br/><br/>a scratch folder, deleted at the end"]
 
@@ -92,6 +93,7 @@ flowchart TD
 
     IN --> F --> V
     V -- no --> VE
+    V -- yes, but path not empty --> FE
     V -- yes --> TMP
     TMP --> J1
     TMP --> J2
@@ -198,6 +200,9 @@ The signature lists the 10 fields and their types. It is built from the constant
 | `hypertension`, `heart_disease` | `long` (an integer) |
 | `gender`, `ever_married`, `work_type`, `Residence_type`, `smoking_status` | `string` |
 
+MLflow checks this **before** `predict` and does not turn an integer `age` into a decimal. The API does it
+(`PatientInput` declares `float`); any other caller must send decimals.
+
 ```mermaid
 flowchart TD
     IN["📋 a table of patients"]
@@ -294,7 +299,7 @@ missing piece they were written for. The app loads the **registered** package, n
 
 **What the file does NOT do (yet):**
 - **Keras is not wired.** `predict` calls `predict_proba`, which is the scikit-learn way. `config.json` already has
-  `model_kind = 'sklearn'` so that Keras (or ONNX) can be plugged in later without changing the callers.
+  `model_kind = 'sklearn'` (any other kind is refused at load time) so that Keras (or ONNX) can be plugged in later without changing the callers.
   Open question in `docs/DECISIONS.md`: serve with TensorFlow or with ONNX (memory on Render).
 - **The run id is not in the package.** It does not exist yet when the package is built; the API reads it from the
   registry (`docs/tech.md` section 2, "Registry and run id").
@@ -329,5 +334,8 @@ They use small synthetic patients and a logistic regression fitted on them, so t
 | a null `bmi` still gives a prediction | `test_a_null_bmi_still_gives_a_prediction` |
 | version and threshold are readable without running the model | `test_version_and_threshold_are_in_the_metadata` |
 | a threshold outside 0 to 1 (or nan) is refused and nothing is written | `test_a_threshold_outside_zero_one_is_refused_and_nothing_is_written` |
+| integers sent to the API reach the package as floats | `test_integers_sent_to_the_api_reach_the_package_as_floats` |
+| another `model_kind` is refused at load | `test_a_package_of_another_model_kind_is_refused_at_load` |
+| a folder that already has content is refused | `test_a_folder_with_content_is_refused` |
 | the threshold decides the label | `test_the_threshold_decides_the_label` |
 | logged in MLflow, reloaded by run id in a fresh process, same predictions | `test_the_package_logged_in_mlflow_loads_by_run_id_in_a_fresh_process` |

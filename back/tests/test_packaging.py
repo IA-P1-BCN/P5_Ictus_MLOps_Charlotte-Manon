@@ -10,6 +10,7 @@ import pandas as pd
 import pytest
 from mlflow.exceptions import MlflowException
 
+from api.schemas import PatientInput
 from ictus import tracking
 from ictus.models.baseline import build_baseline
 from ictus.packaging import save_package
@@ -85,6 +86,34 @@ def test_a_wrong_type_raises_an_error_naming_the_field(package):
         package.predict(raw_patients(2).assign(age="old"))
 
 
+@pytest.mark.parametrize("bmi", [30, None])
+def test_integers_sent_to_the_api_reach_the_package_as_floats(package, bmi):
+    # MLflow refuses a `long` age before `predict` runs: the schema is what makes it a float.
+    payload = PatientInput.model_config["json_schema_extra"]["examples"][0]
+    patient = PatientInput(**{**payload, "age": 67, "avg_glucose_level": 100, "bmi": bmi})
+
+    out = package.predict(pd.DataFrame([patient.model_dump()]))
+
+    assert out["probability"].between(0, 1).all()
+
+
+def test_a_package_of_another_model_kind_is_refused_at_load(fitted, tmp_path):
+    path = save_package(*fitted, 0.5, "keras-1", tmp_path / "pkg")
+    config_file = path / "artifacts" / "config.json"
+    config = json.loads(config_file.read_text()) | {"model_kind": "keras"}
+    config_file.write_text(json.dumps(config))
+
+    with pytest.raises(ValueError, match="model_kind"):
+        mlflow.pyfunc.load_model(str(path))
+
+
+def test_a_folder_with_content_is_refused(fitted, tmp_path):
+    (tmp_path / "old.txt").write_text("already here")
+
+    with pytest.raises(FileExistsError, match="not empty"):
+        save_package(*fitted, 0.5, "logreg-1", tmp_path)
+
+
 def test_an_extra_column_is_ignored(package):
     patients = raw_patients(3)
 
@@ -125,7 +154,7 @@ def test_the_threshold_decides_the_label(fitted, tmp_path):
     probability = model.predict_proba(preprocessor.transform(patient))[0, 1]
 
     labels = []
-    for name, threshold in [("below", probability - 0.001), ("above", probability + 0.001)]:
+    for name, threshold in [("below", probability / 2), ("above", (probability + 1) / 2)]:
         path = save_package(preprocessor, model, threshold, "logreg-1", tmp_path / name)
         labels.append(mlflow.pyfunc.load_model(str(path)).predict(patient)["label"][0])
 
