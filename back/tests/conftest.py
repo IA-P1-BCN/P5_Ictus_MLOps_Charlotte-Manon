@@ -1,10 +1,14 @@
 """Shared fixtures: a synthetic table with the same shape as the Kaggle stroke dataset."""
 
+import os
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 import pandas as pd
 import pytest
+from mlflow.tracking import fluent
+from mlflow.tracking._tracking_service import utils as tracking_utils
 
 N_ROWS = 5_110
 N_STROKES = 249
@@ -78,3 +82,12 @@ def imbalanced_patients(seed: int) -> pd.DataFrame:
     risk = 0.25 * (patients["age"] / patients["age"].max()) ** 3
     patients["stroke"] = (np.random.default_rng(seed).random(len(patients)) < risk).astype(int)
     return patients
+
+
+@pytest.fixture(autouse=True)
+def _isolated_mlflow(monkeypatch):
+    """Undo the tracking store and experiment a test selects: MLflow keeps them process-wide."""
+    monkeypatch.setattr(tracking_utils, "_tracking_uri", tracking_utils._tracking_uri)
+    monkeypatch.setattr(fluent, "_active_experiment_id", fluent._active_experiment_id)
+    with mock.patch.dict(os.environ):  # set_tracking_uri and set_experiment also write env vars
+        yield

@@ -135,6 +135,7 @@ A DataFrame with one row per input row, in the same order.
 
 The package is saved with `metadata={"model_version": <string>, "threshold": <float>}`, taken from
 `config.json`. A retrained model gets a new `model_version`.
+`save_package` refuses a threshold outside 0 to 1 (or `nan`) with a `ValueError`.
 
 ### Registry and run id
 
