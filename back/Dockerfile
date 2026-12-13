@@ -12,6 +12,8 @@ COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY src ./src
 COPY api ./api
+COPY alembic.ini ./
+COPY alembic ./alembic
 RUN uv sync --frozen --no-dev
 
 # Non-root user; /mlflow-artifacts is the mount point of the MLflow artifacts volume.
