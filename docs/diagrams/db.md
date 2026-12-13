@@ -91,7 +91,7 @@ said, not what happened, so it cannot be used to measure the model in production
 
 ---
 
-## 3. The three safety rules inside the table
+## 3. The safety rules inside the table
 
 Pydantic (the API) and the package already check the values. The database is the **last net**: if a future bug
 sends `label = 2`, the database refuses instead of storing a wrong number that nobody notices.
@@ -100,7 +100,7 @@ sends `label = 2`, the database refuses instead of storing a wrong number that n
 flowchart TD
     ROW["📥 a row to insert"]
     Q1{"probability<br/>filled?"}
-    Q2{"label IN (0, 1)?<br/>ck_predictions_label"}
+    Q2{"label, hypertension and<br/>heart_disease IN (0, 1)?<br/>one rule each"}
     Q3{"probability between 0 and 1?<br/>ck_predictions_probability"}
     Q4{"threshold between 0 and 1?<br/>ck_predictions_threshold"}
     OK["✅ stored, id and created_at<br/>are filled by the database"]
@@ -124,7 +124,7 @@ flowchart TD
     class E err
 ```
 
-The same applies to every other column that is `NOT NULL` (all except `bmi`). The three `CHECK` rules have **names**:
+The same applies to every other column that is `NOT NULL` (all except `bmi`). The five `CHECK` rules have **names**:
 the error message says which rule was broken, and the migration can drop them by name.
 
 ---
@@ -191,7 +191,8 @@ flowchart TD
 `downgrade` deletes the table **and the rows in it**. It is for development, never something to run on a database
 that holds real predictions.
 
-**The command, inside Docker:** `docker compose exec api alembic upgrade head`. It runs in the `api` container
+**The command, inside Docker:** the `api` container runs `alembic upgrade head` by itself before it starts
+(`CMD` in `back/Dockerfile`). By hand: `docker compose exec api alembic upgrade head`. It runs in the `api` container
 because Postgres is not published on the Mac: the name `postgres` only exists inside the Docker network.
 
 ---

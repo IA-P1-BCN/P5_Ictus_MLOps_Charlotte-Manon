@@ -14,6 +14,8 @@ class Prediction(Base):
     __tablename__ = "predictions"
     # Named, so a migration can drop them and an error message says which rule was broken.
     __table_args__ = (
+        CheckConstraint("hypertension IN (0, 1)", name="ck_predictions_hypertension"),
+        CheckConstraint("heart_disease IN (0, 1)", name="ck_predictions_heart_disease"),
         CheckConstraint("label IN (0, 1)", name="ck_predictions_label"),
         CheckConstraint("probability BETWEEN 0 AND 1", name="ck_predictions_probability"),
         CheckConstraint("threshold BETWEEN 0 AND 1", name="ck_predictions_threshold"),

@@ -32,6 +32,8 @@ def upgrade() -> None:
         sa.Column("label", sa.Integer(), nullable=False),
         sa.Column("threshold", sa.Double(), nullable=False),
         sa.Column("model_version", sa.String(), nullable=False),
+        sa.CheckConstraint("hypertension IN (0, 1)", name="ck_predictions_hypertension"),
+        sa.CheckConstraint("heart_disease IN (0, 1)", name="ck_predictions_heart_disease"),
         sa.CheckConstraint("label IN (0, 1)", name="ck_predictions_label"),
         sa.CheckConstraint("probability BETWEEN 0 AND 1", name="ck_predictions_probability"),
         sa.CheckConstraint("threshold BETWEEN 0 AND 1", name="ck_predictions_threshold"),

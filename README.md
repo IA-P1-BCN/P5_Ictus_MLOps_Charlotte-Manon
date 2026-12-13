@@ -82,8 +82,9 @@ docker compose down             # stop (data kept); add -v to also delete the da
 Postgres is not published on the host (reach it with `docker compose exec postgres psql -U ictus`).
 It holds two databases: `ictus` (the app) and `mlflow`. The API and MLflow share one image built from
 `back/Dockerfile` with `uv sync --frozen`, so versions match `uv.lock` exactly. To log runs from your
-machine, set `MLFLOW_TRACKING_URI=http://localhost:5001`. Use a password without `@`, `:` or `/`
-(it ends up in a connection URL).
+machine, set `MLFLOW_TRACKING_URI=http://localhost:5001`. Use a password without `@`, `:`, `/` or `%`
+(it is put as is into a connection URL, for the API and for MLflow).
+The `api` container runs `alembic upgrade head` before it starts, so the `predictions` table is always there.
 
 ## Project layout
 

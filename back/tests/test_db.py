@@ -29,6 +29,14 @@ PATIENT = {
 }
 ANSWER = {"probability": 0.31, "label": 1, "threshold": 0.3, "model_version": "logreg-1"}
 
+OUT_OF_RANGE = [
+    {"label": 2},
+    {"probability": 1.5},
+    {"threshold": -0.1},
+    {"hypertension": 7},
+    {"heart_disease": 2},
+]
+
 RESULT_COLUMNS = {"probability", "threshold", "label", "model_version"}
 
 
@@ -78,9 +86,9 @@ def test_a_row_without_probability_is_rejected(session):
         session.commit()
 
 
-@pytest.mark.parametrize("bad", [{"label": 2}, {"probability": 1.5}, {"threshold": -0.1}])
-def test_a_label_or_a_probability_or_a_threshold_out_of_range_is_rejected(session, bad):
-    session.add(Prediction(**PATIENT, **{**ANSWER, **bad}))
+@pytest.mark.parametrize("bad", OUT_OF_RANGE)
+def test_an_out_of_range_value_is_rejected(session, bad):
+    session.add(Prediction(**{**PATIENT, **ANSWER, **bad}))
     with pytest.raises(IntegrityError):
         session.commit()
 
@@ -120,10 +128,11 @@ def test_the_downgrade_removes_the_table(migrated_url):
     assert "predictions" not in table_names(migrated_url)
 
 
-def test_the_migrated_table_refuses_an_out_of_range_label(migrated_url):
+@pytest.mark.parametrize("bad", OUT_OF_RANGE)
+def test_the_migrated_table_refuses_an_out_of_range_value(migrated_url, bad):
     command.upgrade(alembic_config(), "head")
     with Session(create_engine(migrated_url)) as session:
-        session.add(Prediction(**PATIENT, **{**ANSWER, "label": 2}))
+        session.add(Prediction(**{**PATIENT, **ANSWER, **bad}))
         with pytest.raises(IntegrityError):
             session.commit()
 

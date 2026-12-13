@@ -31,7 +31,7 @@ Notebooks are committed **stripped** (`nbstripout`); the rendered EDA goes to `r
 
 From `back/` (Python 3.12, uv): `uv sync` · `uv run pytest` · `uv run ruff check . && uv run ruff format --check .` (`uv run ruff format .` to fix).
 From the root: `docker compose up --build -d` (postgres, mlflow, api, streamlit; needs `.env` from `.env.example`) · `docker compose ps` · `docker compose logs <service>` · `docker compose down` (`-v` also deletes the data volumes).
-Migrations (app database), run in the `api` container because Postgres is not published on the host: `docker compose exec api alembic upgrade head` (`downgrade base` to undo). `DATABASE_URL` is built by compose from `POSTGRES_USER/PASSWORD/DB`: do not put it in `.env`.
+Migrations (app database): the `api` container runs `alembic upgrade head` at startup; by hand, in that container because Postgres is not published on the host: `docker compose exec api alembic upgrade head` (`downgrade base` to undo). `DATABASE_URL` is built by compose from `POSTGRES_USER/PASSWORD/DB`: do not put it in `.env`.
 Local URLs: Streamlit `localhost:8501`, API Swagger `localhost:8000/docs`, MLflow `localhost:5001` (not 5000: macOS AirPlay uses it). Postgres is not published on the host.
 The `api` and `mlflow` services share one image (`back/Dockerfile`); `front/streamlit/` has its own `pyproject.toml` and `uv.lock`. `/predict` is a dummy until T27.
 
