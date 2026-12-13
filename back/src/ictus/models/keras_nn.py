@@ -7,6 +7,7 @@ import keras
 import numpy as np
 from sklearn.metrics import recall_score
 
+from ictus.config import MODELS_DIR
 from ictus.preprocessing import build_preprocessor
 from ictus.split import TARGET, load_part
 from ictus.tracking import compute_metrics
@@ -81,11 +82,12 @@ def load_model(path: Path) -> keras.Model:
     return keras.saving.load_model(Path(path))
 
 
+MODEL_FILE = "keras_nn.keras"
 THRESHOLD = 0.5  # untuned on purpose: the real threshold is chosen on validation (T14)
 
 
 def run() -> None:
-    """Fit on train, score on validation. The test split is never read."""
+    """Fit on train, score on validation, save the network. The test split is never read."""
     train, val = load_part("train"), load_part("val")
     preprocessor = build_preprocessor()
     X_train = preprocessor.fit_transform(train).astype("float32")  # fit on train only
@@ -93,6 +95,7 @@ def run() -> None:
     y_train, y_val = train[TARGET].to_numpy(), val[TARGET].to_numpy()
 
     model, history = fit_keras(X_train, y_train, X_val, y_val)
+    print(f"Saved in {save_model(model, MODELS_DIR / MODEL_FILE)}")
     val_loss = history.history["val_loss"]
     print(f"Stopped after {len(val_loss)} epochs, best epoch {int(np.argmin(val_loss)) + 1}")
 
