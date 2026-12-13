@@ -31,7 +31,7 @@ flowchart LR
 
     E2["② CONVERT TO NUMBERS<br/><br/>step 'encode'<br/>ColumnTransformer([...])<br/><br/>numbers: StandardScaler<br/>text: OneHotEncoder"]
 
-    E3["③ FILL THE BMI<br/><br/>step 'impute'<br/>BmiImputer(strategy,<br/>bmi_column, ignored)<br/><br/>If the BMI is empty, guess it"]
+    E3["③ FILL THE BMI<br/><br/>step 'impute'<br/>BmiImputer(strategy,<br/>bmi_column, distance_columns)<br/><br/>If the BMI is empty, guess it"]
 
     OUT["🔢 21 NUMBERS<br/><br/>np.ndarray<br/>get_feature_names_out()<br/>gives the 21 names"]
 
@@ -85,21 +85,20 @@ flowchart TD
     ERR["❌ raise ValueError<br/>'Missing columns: age, ...'"]
     C["X[RAW_FIELDS]<br/><br/>keeps the 10 fields by name<br/>id and stroke are ignored"]
     D[".astype(dict.fromkeys(NUMERIC, float))<br/><br/>age, glucose, bmi as numbers<br/>(None becomes NaN)"]
-    E["fields['work_type'].replace(<br/>'Never_worked', 'children')<br/><br/>(only 22 patients)"]
     F["if bmi_flag:<br/>fields['bmi_missing'] =<br/>fields['bmi'].isna().astype(int)<br/><br/>1 if the BMI is empty, otherwise 0"]
     G["fields['high_glucose'] =<br/>(avg_glucose_level >= HIGH_GLUCOSE_MG_DL)<br/>.astype(int)<br/><br/>HIGH_GLUCOSE_MG_DL = 126"]
     H["📋 Table of 12 columns<br/>(11 if bmi_flag=False)"]
 
     A --> B
     B -- no --> ERR
-    B -- yes --> C --> D --> E --> F --> G --> H
+    B -- yes --> C --> D --> F --> G --> H
 
     classDef data fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1e3a8a
     classDef step fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d
     classDef check fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12
     classDef err fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d
     class A,H data
-    class C,D,E,F,G step
+    class C,D,F,G step
     class B check
     class ERR err
 ```
@@ -163,7 +162,7 @@ would crush the small ones in the model's calculation.
 | The patient is... | Govt_job | Private | Self-employed | children |
 |---|---|---|---|---|
 | Private | 0 | **1** | 0 | 0 |
-| Never_worked (became children) | 0 | 0 | 0 | **1** |
+| Never_worked (no column of its own) | 0 | 0 | 0 | 0 |
 | A word never seen | 0 | 0 | 0 | 0 |
 
 The last case does not crash (`handle_unknown="ignore"`): we simply get zeros. The choices are written in the code
@@ -190,7 +189,7 @@ flowchart TD
 
     subgraph KNN ["METHOD 'knn'"]
         direction TB
-        K1["🧠 BmiImputer.fit<br/>self.imputer_ = KNNImputer(n_neighbors=5)<br/>fit on all the columns except `ignored`<br/>(= bmi_missing)"]
+        K1["🧠 BmiImputer.fit<br/>self.imputer_ = KNNImputer(n_neighbors=5)<br/>fit on all the columns, but the distance uses<br/>`distance_columns` only"]
         K2["BmiImputer.transform<br/>imputer_.transform(...)<br/>1. finds the 5 closest patients<br/>2. BMI = average of their BMI"]
         K1 --> K2
     end
@@ -223,10 +222,9 @@ distance = square root( gap_age² + gap_glucose² + gap_hypertension² + ... )
 ```
 
 The smaller the distance, the more alike the patients are.
-Empty columns are ignored in this calculation, and the `bmi_missing` column is not used.
-
-> ⚠️ **Point raised in issue #86:** the 11 category columns (one-hot) count as much as the others
-> in this distance. So they weigh more than age and glucose, although those are the ones linked to the BMI.
+Empty columns are ignored in this calculation. Only `distance_columns` take part: age, glucose, bmi,
+hypertension, heart_disease and high_glucose. The one-hot columns and `bmi_missing` are left out, so they
+cannot outweigh age and glucose.
 
 ---
 
@@ -236,9 +234,9 @@ Empty columns are ignored in this calculation, and the `bmi_missing` column is n
 flowchart TD
     P["📋 RECORD<br/>Man, 67 years old, glucose 228,<br/>BMI unknown, Never_worked, hypertension yes"]
 
-    P1["① DerivedFields.transform<br/>• replace('Never_worked', 'children')<br/>• bmi_missing = 1<br/>• high_glucose = 1 (because 228 ≥ 126)"]
+    P1["① DerivedFields.transform<br/>• bmi_missing = 1<br/>• high_glucose = 1 (because 228 ≥ 126)"]
 
-    P2["② ColumnTransformer.transform<br/>• StandardScaler: age 67 → around +1<br/>• StandardScaler: glucose 228 → around +1.5<br/>• bmi stays NaN for now<br/>• OneHotEncoder: gender_Male = 1, gender_Female = 0<br/>• OneHotEncoder: work_type_children = 1, others = 0"]
+    P2["② ColumnTransformer.transform<br/>• StandardScaler: age 67 → around +1<br/>• StandardScaler: glucose 228 → around +1.5<br/>• bmi stays NaN for now<br/>• OneHotEncoder: gender_Male = 1, gender_Female = 0<br/>• OneHotEncoder: work_type = 0, 0, 0, 0 (Never_worked has no column)"]
 
     P3["③ BmiImputer.transform<br/>BMI = median of the train set<br/>(SimpleImputer)"]
 
@@ -275,5 +273,5 @@ flowchart TD
 | no leakage: only the train statistics are used | `test_statistics_come_from_the_rows_given_to_fit` |
 | glucose ≥ 126 → indicator | `test_high_glucose_flag` |
 | unknown category → only zeros | `test_unseen_gender_encodes_as_all_zeros` |
-| Never_worked = children | `test_never_worked_is_encoded_as_children` |
+| Never_worked gets no work_type column (all zeros) | `test_never_worked_belongs_to_no_work_type` |
 | the saved file gives the same result | `test_saved_preprocessor_gives_the_same_output` |
