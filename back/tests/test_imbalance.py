@@ -4,7 +4,9 @@ import json
 
 import pytest
 
+from ictus.models.baseline import build_baseline
 from ictus.models.imbalance import compare_handling, run
+from ictus.packaging import save_package
 from ictus.split import Split, save_split
 from ictus.threshold import PRECISION_FLOOR
 from tests.conftest import imbalanced_patients
@@ -86,3 +88,16 @@ def test_run_saves_no_threshold_when_the_floor_is_unreachable(tmp_path, capsys):
 
     assert not saved.exists()
     assert "nothing saved" in capsys.readouterr().out
+
+
+def test_the_saved_threshold_reaches_the_package_config(tmp_path):
+    saved = tmp_path / "threshold.json"
+    run(_splits_without_test(tmp_path), tmp_path / "curve.png", saved)
+    threshold = json.loads(saved.read_text())["threshold"]
+    train = imbalanced_patients(1)
+    pipeline = build_baseline("balanced").fit(train, train["stroke"])
+
+    package = save_package(pipeline[:-1], pipeline[-1], threshold, "logreg-1", tmp_path / "pkg")
+
+    config = json.loads((package / "artifacts" / "config.json").read_text())
+    assert config["threshold"] == threshold
