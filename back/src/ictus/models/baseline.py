@@ -37,18 +37,23 @@ def build_baseline(
 
 def evaluate_baselines(train: pd.DataFrame, val: pd.DataFrame) -> pd.DataFrame:
     """Validation metrics of the baseline, next to the two references it is read against."""
-    rows = {"always_no": _score(train, val, np.zeros(len(train)), np.zeros(len(val)))}
+    rows = {"always_no": _metrics(train, val, np.zeros(len(train)), np.zeros(len(val)))}
     for name, class_weight in [("logreg_unweighted", None), ("logreg_balanced", "balanced")]:
         model = build_baseline(class_weight).fit(train, train[TARGET])
-        rows[name] = _score(train, val, _probabilities(model, train), _probabilities(model, val))
+        rows[name] = score(model, train, val)
     return pd.DataFrame.from_dict(rows, orient="index")
+
+
+def score(model: Pipeline, train: pd.DataFrame, val: pd.DataFrame) -> dict[str, float]:
+    """Shared metrics of a fitted model on validation, at the default threshold."""
+    return _metrics(train, val, _probabilities(model, train), _probabilities(model, val))
 
 
 def _probabilities(model: Pipeline, patients: pd.DataFrame) -> np.ndarray:
     return model.predict_proba(patients)[:, 1]
 
 
-def _score(train, val, p_train, p_val) -> dict[str, float]:
+def _metrics(train, val, p_train, p_val) -> dict[str, float]:
     metrics = compute_metrics(val[TARGET], p_val, THRESHOLD)
     train_recall = recall_score(train[TARGET], p_train >= THRESHOLD, zero_division=0)
     metrics["train_val_gap"] = float(train_recall - metrics["val_recall"])
