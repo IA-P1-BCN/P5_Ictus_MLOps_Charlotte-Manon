@@ -130,9 +130,10 @@ on **validation** (`uv run python -m ictus.models.imbalance` from `back/`; the t
 
 Rule: scan thresholds from 0.01 to 0.99 and keep the one with the **highest recall among those with a
 precision of at least 0.15**. The 0.15 floor is a team choice, not a medical one, and stays provisional until
-the first results of all models are in. The chosen value is saved in `back/models/threshold.json`, and the
-model package writes it into `config.json`. The recall/precision curve is in
-`reports/figures/threshold_curve.png`.
+the first results of all models are in. The chosen value is saved in `back/models/threshold.json`. Nothing
+reads that file yet: the model package writes into `config.json` whatever threshold it is given, and passing
+it the chosen one is part of the MLflow runs (T19). 0.54 is valid for this logistic regression only; every
+model needs its own threshold. The recall/precision curve is in `reports/figures/threshold_curve.png`.
 
 Logistic regression, validation (50 strokes out of about 1,000 patients), seed 42:
 
@@ -150,6 +151,8 @@ How to read it:
   is flagged. The ranking quality (AUC-PR) is the same, only the cut-off moves.
 - We keep `class_weight` plus the tuned threshold: the same recall as `class_weight` alone, with a precision
   that now clears the floor (0.156 against 0.141).
+- The threshold is very sensitive to the floor. Floors from 0.14 to 0.156 all give 0.54 (recall 0.80);
+  0.157 already gives 0.59 (recall 0.72) and 0.16 gives 0.63 (recall 0.68). Confirm the floor with this in mind.
 - Limits: with 50 strokes in validation, one patient changes recall by 2 points, so 0.54 is a noisy
   choice and the validation numbers are optimistic (the threshold was tuned on them). The honest number is
   the test one, looked at once at the end. These results classify who had a stroke in this dataset; they do
