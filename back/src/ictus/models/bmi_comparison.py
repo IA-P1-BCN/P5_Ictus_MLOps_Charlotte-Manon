@@ -2,7 +2,7 @@
 
 Run `uv run python -m ictus.models.bmi_comparison` from `back/`. Only the train split is read.
 With `--log` the four runs, each with its model package, also go to the MLflow server named by
-`MLFLOW_TRACKING_URI`.
+`MLFLOW_TRACKING_URI`; the script stops if it is not set (`.env` is not read).
 The decision rule was confirmed before the first run (design.md of change 73): the folds are the
 same for every variant, so two variants are compared fold by fold, and the more complex option
 wins only if its mean AUC-PR gain is larger than the standard deviation of the gains.
@@ -21,7 +21,12 @@ from ictus.config import SPLIT_DIR
 from ictus.models.baseline import build_baseline
 from ictus.packaging import save_package
 from ictus.split import SEED, TARGET, load_part
-from ictus.tracking import CV_THRESHOLD, cross_validate, log_cv_run
+from ictus.tracking import (
+    CV_THRESHOLD,
+    cross_validate,
+    log_cv_run,
+    require_tracking_server,
+)
 
 EXPERIMENT = "ictus"
 VARIANTS = {
@@ -92,6 +97,8 @@ def data_version_of(split_dir: Path) -> str:
 
 
 def run(split_dir: Path = SPLIT_DIR, log: bool = False) -> None:
+    if log:
+        require_tracking_server()
     train = load_part("train", split_dir)
     table, folds = compare(train)
     shown = ["imputer", "bmi_flag", "cv_auc_pr", "cv_auc_pr_std", "cv_recall_at_p015"]

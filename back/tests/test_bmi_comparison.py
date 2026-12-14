@@ -85,6 +85,13 @@ def test_run_reads_the_train_split_only(tmp_path, capsys):
     assert "Chosen:" in capsys.readouterr().out
 
 
+def test_log_without_a_tracking_server_is_refused_before_any_work(tmp_path, monkeypatch):
+    monkeypatch.delenv("MLFLOW_TRACKING_URI", raising=False)
+
+    with pytest.raises(SystemExit, match="MLFLOW_TRACKING_URI"):
+        run(split_dir=tmp_path, log=True)  # no train.csv there: it must stop before reading
+
+
 def test_each_variant_is_logged_with_its_tags_and_a_loadable_package(tmp_path):
     mlflow.set_tracking_uri(f"sqlite:///{tmp_path / 'mlflow.db'}")
     experiment = mlflow.create_experiment("ictus", artifact_location=(tmp_path / "art").as_uri())
