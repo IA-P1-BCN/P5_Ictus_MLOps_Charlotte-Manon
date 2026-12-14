@@ -12,6 +12,8 @@ COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY src ./src
 COPY api ./api
+COPY alembic.ini ./
+COPY alembic ./alembic
 RUN uv sync --frozen --no-dev
 
 # Non-root user; /mlflow-artifacts is the mount point of the MLflow artifacts volume.
@@ -19,4 +21,5 @@ RUN useradd --create-home app && mkdir /mlflow-artifacts && chown app /mlflow-ar
 USER app
 
 EXPOSE 8000
-CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# The API creates / updates its table before serving (the mlflow service overrides this command).
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn api.main:app --host 0.0.0.0 --port 8000"]

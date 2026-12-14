@@ -13,4 +13,4 @@ SPLIT_DIR = DATA_DIR / "splits"
 KAGGLE_URL = "https://www.kaggle.com/datasets/fedesoriano/stroke-prediction-dataset"
 
 FIGURES_DIR = REPO_ROOT / "reports" / "figures"
-MODELS_DIR = REPO_ROOT / "back" / "models"  # git-ignored
+MODELS_DIR = REPO_ROOT / "back" / "models"  # git-ignored: trained artefacts
