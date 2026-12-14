@@ -1,9 +1,17 @@
 """T39: the four ways of handling a blank BMI, and the rule that picks one."""
 
+import mlflow
 import numpy as np
 import pytest
 
-from ictus.models.bmi_comparison import VARIANTS, choose, compare, paired_gain, run
+from ictus.models.bmi_comparison import (
+    VARIANTS,
+    choose,
+    compare,
+    log_variants,
+    paired_gain,
+    run,
+)
 from ictus.split import Split, save_split
 from tests.conftest import imbalanced_patients
 
@@ -75,3 +83,25 @@ def test_run_reads_the_train_split_only(tmp_path, capsys):
     run(split_dir=tmp_path)
 
     assert "Chosen:" in capsys.readouterr().out
+
+
+def test_each_variant_is_logged_with_its_tags_and_a_loadable_package(tmp_path):
+    mlflow.set_tracking_uri(f"sqlite:///{tmp_path / 'mlflow.db'}")
+    experiment = mlflow.create_experiment("ictus", artifact_location=(tmp_path / "art").as_uri())
+    train = imbalanced_patients(1)
+
+    run_ids = log_variants(train, data_version="test")
+
+    assert list(run_ids) == list(VARIANTS)
+    for name, run_id in run_ids.items():
+        logged = mlflow.get_run(run_id)
+        imputer, flag = VARIANTS[name]
+        assert logged.info.experiment_id == experiment
+        assert logged.data.tags["imputer"] == imputer
+        assert logged.data.tags["bmi_flag"] == ("yes" if flag else "no")
+        assert logged.data.tags["evaluation"] == "cv_train"
+        assert "cv_auc_pr" in logged.data.metrics
+
+        package = mlflow.pyfunc.load_model(f"runs:/{run_id}/model_package")
+        blank_bmi = train[train["bmi"].isna()].head(3)
+        assert package.predict(blank_bmi)["probability"].between(0, 1).all()
