@@ -25,7 +25,7 @@ from ictus.models.forest import MIN_SAMPLES_LEAF, N_TREES, build_forest
 from ictus.packaging import save_package
 from ictus.split import SEED, TARGET, load_part
 from ictus.threshold import PRECISION_FLOOR, choose_threshold
-from ictus.tracking import compute_metrics, log_run, require_tracking_server
+from ictus.tracking import compute_metrics, existing_run_id, log_run, require_tracking_server
 
 # name -> (pipeline builder, hyperparameters shown on the MLflow run)
 MODELS: dict[str, tuple[Callable[[], Pipeline], dict]] = {
@@ -83,17 +83,6 @@ def fit_all(
     }
 
 
-def existing_run_id(run_name: str) -> str | None:
-    """Id of a run already logged under this name in the experiment, if any."""
-    found = mlflow.search_runs(
-        experiment_names=[EXPERIMENT],
-        filter_string=f"attributes.run_name = '{run_name}'",
-        max_results=1,
-        output_format="list",
-    )
-    return found[0].info.run_id if found else None
-
-
 def log_validation_runs(
     fitted: dict[str, Fitted],
     train: pd.DataFrame,
@@ -110,7 +99,7 @@ def log_validation_runs(
             if result.threshold is None:
                 outcomes[name] = LoggedRun(None, NO_THRESHOLD)
                 continue
-            if previous := existing_run_id(RUN_NAMES[name]):
+            if previous := existing_run_id(EXPERIMENT, RUN_NAMES[name]):
                 outcomes[name] = LoggedRun(previous, ALREADY_LOGGED)
                 continue
             package = save_package(

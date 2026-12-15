@@ -56,6 +56,38 @@ def require_tracking_server() -> None:
         )
 
 
+def existing_run_id(experiment_name: str, run_name: str) -> str | None:
+    """Id of a run already logged under this name in the experiment, if any.
+
+    Logging scripts use it to skip a run instead of adding a duplicate on a re-run.
+    """
+    found = mlflow.search_runs(
+        experiment_names=[experiment_name],
+        filter_string=f"attributes.run_name = '{run_name}'",
+        max_results=1,
+        output_format="list",
+    )
+    return found[0].info.run_id if found else None
+
+
+class StaleRunError(RuntimeError):
+    """An existing run has the name we want but was logged with other data or settings."""
+
+
+def changed_params(run_id: str, expected: dict) -> dict[str, tuple[str, str | None]]:
+    """Params of the run that differ from `expected`: name -> (logged value, expected value).
+
+    MLflow stores every param as a string, so the comparison is on `str(value)`. A param the run
+    never logged shows as None.
+    """
+    logged = mlflow.get_run(run_id).data.params
+    return {
+        key: (logged.get(key), str(value))
+        for key, value in expected.items()
+        if logged.get(key) != str(value)
+    }
+
+
 def compute_metrics(y_true, y_proba, threshold: float) -> dict[str, float]:
     """Validation metrics. recall/precision/F1 use the threshold; the AUCs do not."""
     y_pred = np.asarray(y_proba) >= threshold
