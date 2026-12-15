@@ -8,7 +8,14 @@ import keras
 import numpy as np
 import pytest
 
-from ictus.models.keras_nn import KerasConfig, build_model, fit_keras, load_model, save_model
+from ictus.models.keras_nn import (
+    KerasConfig,
+    balanced_class_weight,
+    build_model,
+    fit_keras,
+    load_model,
+    save_model,
+)
 
 N_FEATURES = 12
 
@@ -88,3 +95,27 @@ def test_same_seed_twice_gives_the_same_predictions(data):
     np.testing.assert_allclose(
         first.predict(X_val, verbose=0), second.predict(X_val, verbose=0), atol=1e-5
     )
+
+
+def test_balanced_class_weight_matches_the_sklearn_formula():
+    y = np.array([0] * 95 + [1] * 5)
+
+    weights = balanced_class_weight(y)
+
+    assert weights[0] == pytest.approx(100 / (2 * 95))
+    assert weights[1] == pytest.approx(100 / (2 * 5))
+
+
+def test_class_weight_is_off_by_default():
+    assert KerasConfig().class_weight is False
+
+
+def test_class_weight_makes_the_network_predict_higher_probabilities(data):
+    X_train, y_train, X_val, y_val = data
+    plain = KerasConfig(epochs=5, dropout=0.0, l2=0.0)
+    weighted = KerasConfig(epochs=5, dropout=0.0, l2=0.0, class_weight=True)
+
+    p_plain = fit_keras(X_train, y_train, X_val, y_val, plain)[0].predict(X_val, verbose=0)
+    p_weighted = fit_keras(X_train, y_train, X_val, y_val, weighted)[0].predict(X_val, verbose=0)
+
+    assert p_weighted.mean() > p_plain.mean()
