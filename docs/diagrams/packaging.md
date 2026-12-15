@@ -84,8 +84,8 @@ flowchart TD
     TMP["tempfile.TemporaryDirectory()<br/><br/>a scratch folder, deleted at the end"]
 
     J1["🧠 joblib.dump(preprocessor)<br/>→ preprocessor.joblib<br/><br/>joblib freezes a Python object in a file,<br/>with everything it learned"]
-    J2["🧠 joblib.dump(model)<br/>→ model.joblib"]
-    J3["config.json<br/><br/>threshold, model_version,<br/>columns (the 10 RAW_FIELDS),<br/>model_kind = 'sklearn'"]
+    J2["🧠 the model: joblib.dump → model.joblib<br/>or, for a Keras network,<br/>model.save → model.keras"]
+    J3["config.json<br/><br/>threshold, model_version,<br/>columns (the 10 RAW_FIELDS),<br/>model_kind = 'sklearn' or 'keras'"]
 
     SAVE["mlflow.pyfunc.save_model(<br/>python_model = StrokePackage(),<br/>artifacts = the 3 files,<br/>signature = SIGNATURE,<br/>metadata = version + threshold)<br/><br/>builds the final folder"]
 
@@ -123,7 +123,7 @@ pkg/
 ├── python_model.pkl         the instructions: the StrokePackage class (section 3)
 ├── artifacts/
 │   ├── preprocessor.joblib  the fitted preprocessor
-│   ├── model.joblib         the fitted model
+│   ├── model.joblib         the fitted model (scikit-learn), or model.keras for a Keras network
 │   └── config.json          threshold, model_version, columns, model_kind
 ├── conda.yaml, python_env.yaml, requirements.txt, uv.lock, pyproject.toml, .python-version
 └──                          the Python environment, so the package can be reloaded with the same versions
@@ -144,8 +144,8 @@ flowchart TD
 
     subgraph LOAD ["load_context(context): ONCE, when the box is opened"]
         direction TB
-        L1["self.preprocessor = joblib.load(...)<br/>self.model = joblib.load(...)"]
-        L2["self.config = json.loads(config.json)"]
+        L2["self.config = json.loads(config.json)<br/>read first: it says the model_kind"]
+        L1["self.preprocessor = joblib.load(...)<br/>sklearn: self.model = joblib.load(...)<br/>keras: self.model = keras.saving.load_model(...)<br/>any other kind: ValueError"]
     end
 
     CALL["📋 package.predict(patients)<br/><br/>called for every request"]
@@ -154,7 +154,7 @@ flowchart TD
         direction TB
         P0{"MLflow checks the input<br/>against the signature<br/>(section 4)"}
         P1["self.preprocessor.transform(model_input)<br/><br/>raw fields → 21 numbers"]
-        P2["self.model.predict_proba(...)[:, 1]<br/><br/>probability of stroke"]
+        P2["_probability(features)<br/><br/>sklearn: predict_proba(...)[:, 1]<br/>keras: predict(...).ravel()<br/>probability of stroke"]
         P3["label = probability >= config['threshold']<br/><br/>→ 1 or 0"]
         P0 --> P1 --> P2 --> P3
     end
@@ -162,8 +162,8 @@ flowchart TD
     ERR["❌ MlflowException<br/>names the field"]
     RES["📋 DataFrame, one row per patient<br/><br/>probability · label · threshold"]
 
-    OPEN --> L1 --> L2
-    L2 --> CALL --> P0
+    OPEN --> L2 --> L1
+    L1 --> CALL --> P0
     P0 -- "wrong input" --> ERR
     P3 --> RES
 
@@ -283,7 +283,7 @@ flowchart LR
     LOG["tracking.py (T18)<br/><br/>log_run / log_cv_run<br/>logs the folder under<br/>'model_package'"]
     MLF["🗄️ MLflow<br/>run + metrics + package"]
     REG["registry 'ictus'<br/>(chosen run, T21)"]
-    API["API /predict (T27)<br/><br/>load_model(MLFLOW_MODEL_URI)"]
+    API["API /predict (T27, see api.md)<br/><br/>load_model(MLFLOW_MODEL_URI)"]
 
     TRAIN --> PKG --> LOG --> MLF --> REG --> API
 
@@ -298,9 +298,9 @@ flowchart LR
 missing piece they were written for. The app loads the **registered** package, never a re-trained copy.
 
 **What the file does NOT do (yet):**
-- **Keras is not wired.** `predict` calls `predict_proba`, which is the scikit-learn way. `config.json` already has
-  `model_kind = 'sklearn'` (any other kind is refused at load time) so that Keras (or ONNX) can be plugged in later without changing the callers.
-  Open question in `docs/DECISIONS.md`: serve with TensorFlow or with ONNX (memory on Render).
+- **Only two kinds of model.** `config.json` has `model_kind` = `sklearn` or `keras` (added in T19); any other kind
+  is refused at load time. A package with a Keras network needs Keras installed to be loaded, so the API image must
+  have it. Open question in `docs/DECISIONS.md`: serve with TensorFlow or with ONNX (memory on Render).
 - **The run id is not in the package.** It does not exist yet when the package is built; the API reads it from the
   registry (`docs/tech.md` section 2, "Registry and run id").
 - **The package needs `ictus` to be importable** when it is loaded: joblib saves the preprocessor classes by
@@ -315,10 +315,10 @@ missing piece they were written for. The app loads the **registered** package, n
 |---|---|---|
 | `SIGNATURE` | the list of 10 fields and their types, checked by MLflow | no |
 | `StrokePackage` | the instructions: how to reopen the box and how to answer | no (it only uses what was learned) |
-| `StrokePackage.load_context` | reloads the 3 files, once | no |
+| `StrokePackage.load_context` | reloads the 3 files, once, with the loader of the `model_kind` | no |
 | `StrokePackage.predict` | raw patients → probability, label, threshold | no |
 | `save_package()` | puts the pieces in the box and returns the folder | no |
-| `preprocessor.joblib`, `model.joblib` | the fitted pieces, frozen | **yes** (fitted before, on train) |
+| `preprocessor.joblib`, `model.joblib` or `model.keras` | the fitted pieces, frozen | **yes** (fitted before, on train) |
 
 ## 8. The tests that guard each rule (`back/tests/test_packaging.py`)
 
@@ -335,7 +335,8 @@ They use small synthetic patients and a logistic regression fitted on them, so t
 | version and threshold are readable without running the model | `test_version_and_threshold_are_in_the_metadata` |
 | a threshold outside 0 to 1 (or nan) is refused and nothing is written | `test_a_threshold_outside_zero_one_is_refused_and_nothing_is_written` |
 | integers sent to the API reach the package as floats | `test_integers_sent_to_the_api_reach_the_package_as_floats` |
-| another `model_kind` is refused at load | `test_a_package_of_another_model_kind_is_refused_at_load` |
+| an unsupported `model_kind` is refused at load | `test_a_package_of_an_unsupported_model_kind_is_refused_at_load` |
+| a Keras network goes through the package, same predictions as direct | `test_a_keras_model_goes_through_the_package` |
 | a folder that already has content is refused | `test_a_folder_with_content_is_refused` |
 | the threshold decides the label | `test_the_threshold_decides_the_label` |
 | logged in MLflow, reloaded by run id in a fresh process, same predictions | `test_the_package_logged_in_mlflow_loads_by_run_id_in_a_fresh_process` |
