@@ -1,5 +1,6 @@
 """MLflow logging helper: the same metric names for every run."""
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -44,6 +45,15 @@ CV_METRIC_NAMES = (
 CV_FOLD_METRIC = "cv_auc_pr_fold"
 CV_THRESHOLD = 0.5  # fixed: the real threshold is chosen on validation (T14), not here
 CV_FOLDS = 5
+
+
+def require_tracking_server() -> None:
+    """Stop a logging script when no server is named: MLflow would silently log to a local file."""
+    if not os.environ.get("MLFLOW_TRACKING_URI"):
+        raise SystemExit(
+            "MLFLOW_TRACKING_URI is not set, so the runs would not reach the MLflow server. "
+            "From the host, use http://localhost:5001."
+        )
 
 
 def compute_metrics(y_true, y_proba, threshold: float) -> dict[str, float]:
