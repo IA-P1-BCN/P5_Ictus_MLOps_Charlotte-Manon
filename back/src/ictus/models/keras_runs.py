@@ -26,14 +26,13 @@ from ictus.models.runs import (
     LOGGED,
     NO_THRESHOLD,
     LoggedRun,
-    existing_run_id,
     validation_table,
 )
 from ictus.packaging import save_package
 from ictus.preprocessing import build_preprocessor
 from ictus.split import SEED, TARGET, load_part
 from ictus.threshold import PRECISION_FLOOR, choose_threshold
-from ictus.tracking import log_run, require_tracking_server
+from ictus.tracking import existing_run_id, log_run, require_tracking_server
 
 # run name -> network settings. `KerasConfig()` is dropout 0.3 + L2 1e-3, without class weight.
 VARIANTS: dict[str, KerasConfig] = {
@@ -98,7 +97,7 @@ def log_variants(
             if result.threshold is None:
                 outcomes[name] = LoggedRun(None, NO_THRESHOLD)
                 continue
-            if previous := existing_run_id(name):
+            if previous := existing_run_id(EXPERIMENT, name):
                 outcomes[name] = LoggedRun(previous, ALREADY_LOGGED)
                 continue
             package = save_package(
