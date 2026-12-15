@@ -148,9 +148,9 @@ on **validation** (`uv run python -m ictus.models.imbalance` from `back/`; the t
 Rule: scan thresholds from 0.01 to 0.99 and keep the one with the **highest recall among those with a
 precision of at least 0.15**. The 0.15 floor is a team choice, not a medical one, and stays provisional until
 the first results of all models are in. The chosen value is saved in `back/models/threshold.json`. Nothing
-reads that file yet: the model package writes into `config.json` whatever threshold it is given, and passing
-it the chosen one is part of the MLflow runs (T19). 0.54 is valid for this logistic regression only; every
-model needs its own threshold. The recall/precision curve is in `reports/figures/threshold_curve.png`.
+reads that file: the model package writes into `config.json` whatever threshold it is given, and the T19
+runs (below) choose each model's threshold the same way and pass it in. 0.54 is valid for this logistic
+regression only; every model needs its own threshold. The recall/precision curve is in `reports/figures/threshold_curve.png`.
 
 Logistic regression, validation (50 strokes out of about 1,000 patients), seed 42:
 
@@ -174,6 +174,46 @@ How to read it:
   choice and the validation numbers are optimistic (the threshold was tuned on them). The honest number is
   the test one, looked at once at the end. These results classify who had a stroke in this dataset; they do
   not prove future risk.
+
+## MLflow runs: logistic regression and Random Forest (T19)
+
+Two of the five runs (the Keras runs come from the neural network work). Each model is fitted on train,
+gets **its own threshold chosen on validation** (rule of the previous section, precision floor 0.15), and is
+logged to the `ictus` experiment with the shared `val_*` metrics and its model package. The test split is
+not read.
+
+```bash
+# from back/, with MLFLOW_TRACKING_URI set (from the host: http://localhost:5001)
+uv run python -m ictus.models.runs          # prints the validation table only
+uv run python -m ictus.models.runs --log    # also logs the two runs
+```
+
+A run whose name already exists in the experiment is not logged again, so re-running `--log` does not add
+duplicates. To redo a run, delete the old one in the MLflow UI first.
+
+| Run | Threshold | Recall | Precision | F1 | AUC-ROC | AUC-PR | Train - validation recall |
+|---|---|---|---|---|---|---|---|
+| `logistic-regression-balanced` | 0.54 | 0.80 | 0.156 | 0.261 | 0.850 | 0.232 | 0.032 |
+| `random-forest-balanced` | 0.59 | 0.66 | 0.158 | 0.255 | 0.836 | 0.207 | **0.239** |
+
+- **Why the forest differs from the T11 table.** T11 compares both models at the fixed threshold 0.5, where
+  the forest has recall 0.82 and precision 0.135. Here the forest gets its own threshold: it needs 0.59 to
+  reach the precision floor, and recall falls to 0.66. Same model, different cut-off.
+- **Overfitting alarm.** The forest's recall is 23.9 points higher on train than on validation, far above
+  the 5 point limit. The logistic regression is within it. This is to be addressed in T22 (tuning) and
+  weighed in the selection rule (T21), never fixed by looking at the test set.
+- **Making the forest simpler does not fix it.** Checked on validation only, nothing logged: larger leaves
+  close the gap, but only because the forest learns train less well, and validation AUC-PR drops each time.
+
+  | Forest leaf size | Val AUC-PR | Train recall | Val recall | Gap |
+  |---|---|---|---|---|
+  | 20 (the logged run) | 0.207 | 0.90 | 0.66 | 0.24 |
+  | 50 | 0.197 | 0.77 | 0.64 | 0.13 |
+  | 100 | 0.186 | 0.60 | 0.58 | 0.02 |
+  | 200 | 0.179 | 0.44 | 0.46 | -0.02 |
+
+  The logistic regression is ahead of the forest on every validation metric. With 50 strokes in validation
+  (one patient is 2 recall points), the AUC trend is more reliable than the recall differences.
 
 ## Workflow
 
