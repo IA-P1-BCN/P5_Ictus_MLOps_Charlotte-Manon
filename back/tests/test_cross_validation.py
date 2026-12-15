@@ -15,7 +15,7 @@ from ictus.models.cross_validation import (
 )
 from ictus.models.forest import build_forest
 from ictus.split import Split, save_split
-from ictus.tracking import CV_METRIC_NAMES
+from ictus.tracking import CV_METRIC_NAMES, StaleRunError
 from tests.conftest import imbalanced_patients
 
 
@@ -94,6 +94,37 @@ def test_logging_twice_does_not_duplicate_the_runs(tracking, train):
     assert {n: r.run_id for n, r in second.items()} == {n: r.run_id for n, r in first.items()}
     assert second["random-forest-balanced"].metrics == first["random-forest-balanced"].metrics
     assert len(mlflow.search_runs(experiment_names=["ictus"])) == len(MODELS)
+
+
+def test_a_run_logged_with_another_data_version_is_not_read_back_as_current(tracking, train):
+    log_cv_runs(train, data_version="old-split")
+
+    with pytest.raises(StaleRunError, match="data_version: logged old-split, now new-split"):
+        log_cv_runs(train, data_version="new-split")
+
+    assert len(mlflow.search_runs(experiment_names=["ictus"])) == len(MODELS)  # nothing added
+
+
+def test_a_run_logged_with_other_hyperparameters_is_refused(tracking, train, monkeypatch):
+    log_cv_runs(train, data_version="test")
+    name = "logistic-regression-balanced"
+    build, hyperparameters = MODELS[name]
+    monkeypatch.setitem(cv.MODELS, name, (build, {**hyperparameters, "class_weight": None}))
+
+    with pytest.raises(StaleRunError, match="class_weight: logged balanced, now None"):
+        log_cv_runs(train, data_version="test")
+
+
+def test_a_stale_run_stops_the_script_with_the_message_before_anything_is_logged(
+    tracking, train, tmp_path, monkeypatch
+):
+    log_cv_runs(train, data_version="old-split")
+    monkeypatch.setattr(cv, "data_version_of", lambda split_dir: "new-split")
+    save_split(Split(train, train.head(0), train.head(0), train.head(0)), tmp_path)
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", mlflow.get_tracking_uri())
+
+    with pytest.raises(SystemExit, match="already exists but was logged with other data"):
+        run(split_dir=tmp_path, log=True)
 
 
 def _result(recall_std: float) -> CvResult:

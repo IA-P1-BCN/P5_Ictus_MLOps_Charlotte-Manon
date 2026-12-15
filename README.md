@@ -146,7 +146,8 @@ With about 150 strokes in train, one validation split is a noisy judge. So the t
 cross-validated: 5 stratified folds on **train only** (validation and test are not read), the whole
 pipeline refitted on each fold's training part, at the fixed threshold 0.5. Mean and standard deviation
 over the folds (`uv run python -m ictus.models.cross_validation`, add `--log` to log one MLflow run per
-model, named `cv-<model>`; an existing run is not logged again):
+model, named `cv-<model>`; an existing run is not logged again, and if it was logged with another split
+or other settings the script stops and names what differs, so old numbers never pass for current ones):
 
 | Model | Recall | Precision | AUC-PR | Train - CV recall |
 |---|---|---|---|---|
