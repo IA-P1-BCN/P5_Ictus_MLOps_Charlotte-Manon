@@ -54,7 +54,7 @@ If the model cannot score a request, the API SHALL return a server error with a 
 - **THEN** the response is HTTP 500 with a generic message and the error is logged
 
 ### Requirement: Same artefact as MLflow
-The API SHALL load the package registered in MLflow by run id and SHALL NOT use a retrained copy.
+The API SHALL load the package registered in the MLflow registry, at the URI in `MLFLOW_MODEL_URI` (e.g. `models:/ictus/1`), and SHALL NOT use a retrained copy.
 
 #### Scenario: Version match
 - **WHEN** `/model-info` is called
