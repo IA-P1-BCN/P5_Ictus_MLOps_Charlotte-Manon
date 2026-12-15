@@ -139,6 +139,41 @@ default threshold 0.5 (`uv run python -m ictus.models.forest` from `back/`; the 
   5 point limit. A full-depth forest memorises the training patients (92 points). The leaf size of 20 was
   fixed before the first run and not searched; tuning is T22.
 - Confusion matrix: `reports/figures/forest_confusion_matrix.png`.
+## Imbalance and the decision threshold (T14)
+
+Only about 5 % of the patients had a stroke, so the model is told that a missed stroke costs more
+(`class_weight="balanced"`) and the cut-off that turns a probability into "stroke / no stroke" is chosen
+on **validation** (`uv run python -m ictus.models.imbalance` from `back/`; the test split is not read).
+
+Rule: scan thresholds from 0.01 to 0.99 and keep the one with the **highest recall among those with a
+precision of at least 0.15**. The 0.15 floor is a team choice, not a medical one, and stays provisional until
+the first results of all models are in. The chosen value is saved in `back/models/threshold.json`. Nothing
+reads that file yet: the model package writes into `config.json` whatever threshold it is given, and passing
+it the chosen one is part of the MLflow runs (T19). 0.54 is valid for this logistic regression only; every
+model needs its own threshold. The recall/precision curve is in `reports/figures/threshold_curve.png`.
+
+Logistic regression, validation (50 strokes out of about 1,000 patients), seed 42:
+
+| Handling | Threshold | Recall | Precision | F1 | AUC-PR |
+|---|---|---|---|---|---|
+| none | 0.50 | 0.00 | 0.000 | 0.000 | 0.234 |
+| `class_weight` | 0.50 | 0.80 | 0.141 | 0.240 | 0.232 |
+| `class_weight` + tuned threshold | 0.54 | 0.80 | 0.156 | 0.261 | 0.232 |
+| none + tuned threshold (reference) | 0.06 | 0.78 | 0.152 | 0.254 | 0.234 |
+
+How to read it:
+
+- Without any handling the model never says "stroke" at 0.5 (recall 0): it behaves like "always no".
+- `class_weight` and a tuned threshold do almost the same job: both move the cut-off so that the rare class
+  is flagged. The ranking quality (AUC-PR) is the same, only the cut-off moves.
+- We keep `class_weight` plus the tuned threshold: the same recall as `class_weight` alone, with a precision
+  that now clears the floor (0.156 against 0.141).
+- The threshold is very sensitive to the floor. Floors from 0.14 to 0.156 all give 0.54 (recall 0.80);
+  0.157 already gives 0.59 (recall 0.72) and 0.16 gives 0.63 (recall 0.68). Confirm the floor with this in mind.
+- Limits: with 50 strokes in validation, one patient changes recall by 2 points, so 0.54 is a noisy
+  choice and the validation numbers are optimistic (the threshold was tuned on them). The honest number is
+  the test one, looked at once at the end. These results classify who had a stroke in this dataset; they do
+  not prove future risk.
 
 ## Workflow
 

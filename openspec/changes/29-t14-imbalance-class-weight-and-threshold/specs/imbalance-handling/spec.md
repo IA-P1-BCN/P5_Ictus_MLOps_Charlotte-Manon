@@ -6,35 +6,55 @@ Explicit, justified handling of the 5 percent positive class using validation-on
 ## ADDED Requirements
 
 ### Requirement: Threshold chosen on validation
-The decision threshold SHALL be chosen on the validation split only and stored in the model configuration.
+The decision threshold SHALL be chosen on the validation split only, as the threshold with the highest recall among
+those whose precision is at least the precision floor, and SHALL be stored for the model package.
 
-#### Scenario: Threshold chosen on validation
-- **WHEN** the threshold is tuned
-- **THEN** it maximises recall subject to the precision floor on validation and is saved in `config.json`
+#### Scenario: Highest recall above the floor
+- **WHEN** the thresholds from 0.01 to 0.99 are scanned on validation probabilities
+- **THEN** the chosen threshold is the one with the highest recall among those with precision at least the floor, and
+  a tie goes to the higher precision
 
 #### Scenario: Floor respected
-- **WHEN** the precision floor is 0.15
-- **THEN** the chosen threshold gives precision at least 0.15 on validation, or the task reports that no threshold satisfies it
+- **WHEN** the precision floor is 0.15 (provisional, one constant)
+- **THEN** the chosen threshold gives precision of at least 0.15 on validation
 
-#### Scenario: Threshold range
-- **WHEN** thresholds from 0.01 to 0.99 are scanned
-- **THEN** a curve of recall and precision against threshold is saved
+#### Scenario: No threshold reaches the floor
+- **WHEN** no scanned threshold gives precision of at least the floor
+- **THEN** no threshold is chosen, the run reports it, and the floor is not lowered silently
+
+#### Scenario: Curve saved
+- **WHEN** the thresholds are scanned
+- **THEN** a figure of recall and precision against the threshold, with the chosen one marked, is saved under
+  `reports/figures/`
+
+#### Scenario: Threshold stored
+- **WHEN** a threshold is chosen
+- **THEN** it is saved in `back/models/threshold.json` with the precision floor, `selected_on` set to validation and
+  the model name, and it is the value passed to the model package that writes `config.json`
 
 #### Scenario: Test untouched
 - **WHEN** the threshold is chosen
-- **THEN** no test row is used
+- **THEN** no test row is read or used
 
 ### Requirement: Imbalance handling justified
-The chosen imbalance technique SHALL be compared with no handling and justified with metrics.
+The imbalance handling SHALL be compared with no handling on validation, using the shared metric names, and the
+choice SHALL be justified in the README.
 
-#### Scenario: Imbalance handling justified
+#### Scenario: Comparison table
 - **WHEN** the experiments are compared
-- **THEN** a table shows recall and precision with and without the technique
+- **THEN** a table lists `val_recall`, `val_precision`, `val_f1` and `val_auc_pr` for no handling, class weight, and
+  class weight plus the tuned threshold, with no handling plus the tuned threshold as a reference row
 
-#### Scenario: Table
-- **WHEN** the experiments are compared
-- **THEN** a table lists recall, precision, F1 and AUC-PR with no handling, class weight, and class weight plus threshold
+#### Scenario: Same data path
+- **WHEN** the variants are fitted
+- **THEN** each is the same preprocessing and model pipeline fitted on train only, and only `class_weight` and the
+  threshold differ
 
-#### Scenario: Always-no baseline
+#### Scenario: Always-no reference
 - **WHEN** accuracy is mentioned
-- **THEN** it is shown only next to recall, with the 95 % always-no value for context
+- **THEN** it is shown only next to recall, with the 95 percent always-no value for context
+
+#### Scenario: Justification written
+- **WHEN** the task is finished
+- **THEN** the README explains which technique and threshold were kept, why, the provisional status of the floor, and
+  that 50 validation positives make the threshold noisy
