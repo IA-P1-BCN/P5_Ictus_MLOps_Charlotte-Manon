@@ -122,6 +122,23 @@ registered model URI, API URL and allowed origins. `.env` is git-ignored; never 
 - At least five MLflow runs with the same metric names (`val_*`; cross-validated runs on train use `cv_*`, see DECISIONS §5); the final model is picked by a written rule
   (to be added here once decided).
 
+## Random Forest against the logistic regression (T11)
+
+Same split, same preprocessing and same metric names, both with `class_weight="balanced"`, validation at the
+default threshold 0.5 (`uv run python -m ictus.models.forest` from `back/`; the test split is not read).
+
+| Model | Recall | Precision | F1 | AUC-ROC | AUC-PR | Train - validation recall |
+|---|---|---|---|---|---|---|
+| Logistic regression | 0.80 | 0.141 | 0.240 | 0.850 | 0.232 | 0.046 |
+| Random Forest, leaves of 20 patients or more | 0.82 | 0.135 | 0.232 | 0.836 | 0.207 | 0.153 |
+| Random Forest, full depth (reference) | 0.08 | 0.167 | 0.108 | 0.809 | 0.174 | 0.920 |
+
+- The non-linear model does not change the picture: one stroke more caught (41 of 50 against 40), with more
+  false alarms and a lower AUC-ROC and AUC-PR. With 50 strokes in validation, these differences are small.
+- **Overfitting alarm:** the forest's recall is 15 points higher on train than on validation, above our
+  5 point limit. A full-depth forest memorises the training patients (92 points). The leaf size of 20 was
+  fixed before the first run and not searched; tuning is T22.
+- Confusion matrix: `reports/figures/forest_confusion_matrix.png`.
 ## Imbalance and the decision threshold (T14)
 
 Only about 5 % of the patients had a stroke, so the model is told that a missed stroke costs more
