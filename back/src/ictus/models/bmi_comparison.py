@@ -77,7 +77,7 @@ def log_variants(train: pd.DataFrame, data_version: str) -> dict[str, str]:
                 fitted[:-1], fitted[-1], CV_THRESHOLD, f"logreg-bmi-{name}", Path(tmp) / name
             )
             run_ids[name] = log_cv_run(
-                run_name=f"t39-{name}",
+                run_name=f"t39-{name}-{imputer}-{'flag' if flag else 'noflag'}",
                 params={"model": "logreg", "class_weight": "balanced"},
                 estimator=model,
                 X_train=train,
