@@ -85,7 +85,9 @@ Model = Annotated[mlflow.pyfunc.PyFuncModel, Depends(loaded_model)]
 
 @lru_cache
 def get_engine():
-    return create_engine(database_url())
+    # The audit trail must never hide the prediction: fail fast on a stalled database, and test a
+    # pooled connection before use so the first save after a Postgres restart does not fail.
+    return create_engine(database_url(), pool_pre_ping=True, connect_args={"connect_timeout": 3})
 
 
 def session_factory() -> Callable[[], Session]:

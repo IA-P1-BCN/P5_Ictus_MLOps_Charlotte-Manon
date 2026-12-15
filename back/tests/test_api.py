@@ -13,7 +13,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from api.db.models import Base, Prediction
-from api.main import app, session_factory
+from api.main import app, get_engine, session_factory
 from api.schemas import PatientInput
 from ictus.models.baseline import build_baseline
 from ictus.packaging import save_package
@@ -306,9 +306,27 @@ def test_a_missing_database_url_is_logged_and_the_prediction_is_still_returned(
     client, monkeypatch, caplog
 ):
     monkeypatch.delenv("DATABASE_URL", raising=False)
+    get_engine.cache_clear()  # cached: an engine built by an earlier test would hide this path
 
     with caplog.at_level(logging.ERROR):
         r = client.post("/predict", json=VALID_PATIENT)
 
+    get_engine.cache_clear()
     assert r.status_code == 200
     assert "Could not store the prediction" in caplog.text
+
+
+def test_the_engine_has_a_connect_timeout_and_checks_pooled_connections(monkeypatch):
+    """A stalled or restarted Postgres must not hang /predict nor fail the first save after it."""
+    seen = {}
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@db/x")
+    monkeypatch.setattr(
+        "api.main.create_engine", lambda url, **kwargs: seen.update(kwargs) or object()
+    )
+    get_engine.cache_clear()
+
+    get_engine()
+    get_engine.cache_clear()
+
+    assert seen["pool_pre_ping"] is True
+    assert seen["connect_args"]["connect_timeout"] <= 5
