@@ -119,8 +119,15 @@ registered model URI, API URL and allowed origins. `.env` is git-ignored; never 
 - Stratified 60/20/20 split (seed 42). Model and decision threshold are chosen on validation; the test set
   is looked at once.
 - Every preprocessing step is fitted on train only, in one pipeline reused by training and serving.
-- At least five MLflow runs with the same metric names (`val_*`; cross-validated runs on train use `cv_*`, see DECISIONS §5); the final model is picked by a written rule
-  (to be added here once decided).
+- At least five MLflow runs with the same metric names. Two families of runs exist and they are **not
+  comparable**, so only one of them is ranked:
+  - **Validation runs** (`val_*`, `train_val_gap`): each model at its own threshold chosen on validation.
+    These are the "five runs" and the only runs the model comparison and the selection rule look at.
+  - **Cross-validated runs on train** (`cv_*`, `train_cv_gap`, threshold fixed at 0.5; T12 and T39, see
+    DECISIONS §5): they measure the noise between folds and the train–CV gap, and support preprocessing
+    choices. They never rank models.
+
+  The final model is picked among the validation runs by a written rule (to be added here once decided, T21).
 
 ## Random Forest against the logistic regression (T11)
 
