@@ -268,7 +268,7 @@ All five runs, validation (50 strokes), seed 42, sorted by AUC-PR. A gap above 0
 |---|---|---|---|---|---|
 | `keras-dropout-l2` | 0.07 | 0.76 | 0.160 | 0.244 | 0.099 (alarm) |
 | `logistic-regression-balanced` | 0.54 | 0.80 | 0.156 | 0.232 | 0.032 |
-| `random-forest-balanced` | 0.59 | 0.66 | 0.157 | 0.216 | 0.239 (alarm) |
+| `random-forest-balanced` | 0.59 | 0.66 | 0.158 | 0.207 | 0.239 (alarm) |
 | `keras-base` | 0.07 | 0.76 | 0.150 | 0.215 | 0.072 (alarm) |
 | `keras-class-weight` | 0.49 | 0.46 | 0.154 | 0.164 | 0.533 (alarm) |
 
@@ -288,6 +288,9 @@ All five runs, validation (50 strokes), seed 42, sorted by AUC-PR. A gap above 0
 One table, generated from the MLflow runs (never typed by hand): the five validation runs, the same `val_*`
 metric names and the same validation split, each model at its own validation threshold. No test metric
 appears. The best value of each column is in bold (for the gap, the one closest to 0).
+
+It needs the five T19 runs logged in the MLflow you point to (`MissingRunsError` otherwise); the table below
+was generated from the runs of the local MLflow of the author, so other clones may differ slightly.
 
 ```bash
 # from back/, with MLFLOW_TRACKING_URI set (from the host: http://localhost:5001)
