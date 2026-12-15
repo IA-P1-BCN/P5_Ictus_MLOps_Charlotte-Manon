@@ -284,6 +284,32 @@ All five runs, validation (50 strokes), seed 42, sorted by AUC-PR. A gap above 0
 - Early stopping watches the validation loss, so validation is also used to stop the training, not only to
   choose the threshold. The test split stays untouched.
 
+## Comparison table: baselines against Keras (T16)
+
+One table, generated from the MLflow runs (never typed by hand): the five validation runs, the same `val_*`
+metric names and the same validation split, each model at its own validation threshold. No test metric
+appears. The best value of each column is in bold (for the gap, the one closest to 0).
+
+```bash
+# from back/, with MLFLOW_TRACKING_URI set (from the host: http://localhost:5001)
+uv run python -m ictus.models.comparison           # prints the table
+uv run python -m ictus.models.comparison --write   # also writes reports/model_comparison.md
+```
+
+| Model | Threshold | Recall | Precision | F1 | AUC-ROC | AUC-PR | Train - validation recall |
+|---|---|---|---|---|---|---|---|
+| logistic-regression-balanced | 0.54 | **0.800** | 0.156 | 0.261 | 0.850 | 0.232 | **0.032** |
+| random-forest-balanced | 0.59 | 0.660 | 0.158 | 0.255 | 0.836 | 0.207 | 0.239 |
+| keras-base | 0.07 | 0.760 | 0.150 | 0.251 | **0.851** | 0.215 | 0.072 |
+| keras-class-weight | 0.49 | 0.460 | 0.154 | 0.231 | 0.804 | 0.164 | 0.533 |
+| keras-dropout-l2 | 0.07 | 0.760 | **0.160** | **0.265** | 0.848 | **0.244** | 0.099 |
+
+- **The Keras network does not beat the logistic regression on recall** (0.76 against 0.80 at the same
+  precision floor), the metric that matters most here. It wins only on F1 and AUC-PR, by margins that
+  are within the noise of 50 validation strokes (one patient is 2 recall points).
+- Only the logistic regression stays under the 0.05 train-validation gap; the other four are flagged.
+- The choice of the final model is the selection rule of T21, not this table.
+
 ## Workflow
 
 `main` (stable) <- `dev` (integration) <- feature branches (`feat/...`, `docs/...`). Pull requests target
