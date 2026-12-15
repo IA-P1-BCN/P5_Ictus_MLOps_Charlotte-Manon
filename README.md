@@ -284,6 +284,25 @@ All five runs, validation (50 strokes), seed 42, sorted by AUC-PR. A gap above 0
 - Early stopping watches the validation loss, so validation is also used to stop the training, not only to
   choose the threshold. The test split stays untouched.
 
+### Training curves and the train-validation gap (T15)
+
+`uv run python -m ictus.models.keras_runs` also writes `reports/figures/keras_training_curves.png`: loss and
+AUC-PR per epoch, train (solid) against validation (dashed), one column per Keras run. AUC-PR is plotted
+instead of recall because recall at the default 0.5 is 0 on both splits; the recall gap in the table above
+is measured at each run's own validation threshold.
+
+![Keras training curves](reports/figures/keras_training_curves.png)
+
+- **`keras-base`** (gap 0.072, alarm): the losses stay close, but train AUC-PR keeps rising while the
+  validation one flattens after about 10 epochs. It starts to memorise the train set; early stopping fires at epoch 16.
+- **`keras-class-weight`** (gap 0.533, alarm): the clearest case. Train AUC-PR climbs to 0.58 while the
+  validation one *falls* from 0.23 to 0.16. The weighted loss keeps pushing the network to fit the few
+  train strokes, which does not carry over to validation.
+- **`keras-dropout-l2`** (gap 0.099, alarm): the validation curves are the flattest and the best (AUC-PR 0.24),
+  but train AUC-PR is noisy and higher (dropout is on while training). The gap is reduced, not closed.
+- All three gaps are above 5 points and stay flagged; none is tuned away. Validation has only 50 strokes,
+  so recall differences of a few points are noise. Tuning (T22) and the selection rule (T21) decide what to do with them.
+
 ## Workflow
 
 `main` (stable) <- `dev` (integration) <- feature branches (`feat/...`, `docs/...`). Pull requests target

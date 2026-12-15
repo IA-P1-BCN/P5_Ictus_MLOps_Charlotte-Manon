@@ -18,7 +18,8 @@ import numpy as np
 import pandas as pd
 from sklearn.base import TransformerMixin
 
-from ictus.config import SPLIT_DIR
+from ictus.config import FIGURES_DIR, SPLIT_DIR
+from ictus.evaluate import save_training_curves
 from ictus.models.bmi_comparison import EXPERIMENT, data_version_of
 from ictus.models.keras_nn import KerasConfig, fit_keras
 from ictus.models.runs import (
@@ -33,6 +34,8 @@ from ictus.preprocessing import build_preprocessor
 from ictus.split import SEED, TARGET, load_part
 from ictus.threshold import PRECISION_FLOOR, choose_threshold
 from ictus.tracking import existing_run_id, log_run, require_tracking_server
+
+FIGURE_PATH = FIGURES_DIR / "keras_training_curves.png"
 
 # run name -> network settings. `KerasConfig()` is dropout 0.3 + L2 1e-3, without class weight.
 VARIANTS: dict[str, KerasConfig] = {
@@ -51,6 +54,7 @@ class KerasFitted(NamedTuple):
     p_train: np.ndarray
     p_val: np.ndarray
     threshold: float | None  # None when no threshold reaches the precision floor
+    history: dict[str, list[float]]  # per-epoch loss and AUC-PR, train and validation
 
 
 def fit_variant(
@@ -63,11 +67,12 @@ def fit_variant(
     preprocessor = build_preprocessor()
     X_train = preprocessor.fit_transform(train).astype("float32")  # fit on train only
     X_val = preprocessor.transform(val).astype("float32")
-    model, _ = fit_keras(X_train, train[TARGET].to_numpy(), X_val, val[TARGET].to_numpy(), config)
+    y_train, y_val = train[TARGET].to_numpy(), val[TARGET].to_numpy()
+    model, history = fit_keras(X_train, y_train, X_val, y_val, config)
     p_train = model.predict(X_train, verbose=0).ravel()
     p_val = model.predict(X_val, verbose=0).ravel()
     threshold = choose_threshold(val[TARGET], p_val, precision_floor)
-    return KerasFitted(config, preprocessor, model, p_train, p_val, threshold)
+    return KerasFitted(config, preprocessor, model, p_train, p_val, threshold, history.history)
 
 
 def fit_all(
@@ -123,7 +128,7 @@ def log_variants(
     return outcomes
 
 
-def run(split_dir: Path = SPLIT_DIR, log: bool = False) -> None:
+def run(split_dir: Path = SPLIT_DIR, log: bool = False, figure_path: Path = FIGURE_PATH) -> None:
     if log:
         require_tracking_server()
     train, val = load_part("train", split_dir), load_part("val", split_dir)
@@ -132,6 +137,8 @@ def run(split_dir: Path = SPLIT_DIR, log: bool = False) -> None:
         f"Validation metrics at each variant's own threshold (precision floor {PRECISION_FLOOR}):"
     )
     print(validation_table(fitted, val).round(3).to_string())
+    save_training_curves({name: r.history for name, r in fitted.items()}, figure_path)
+    print(f"Training curves saved in {figure_path}")
 
     if log:
         print("\nMLflow runs:")

@@ -38,3 +38,21 @@ def save_threshold_curve(scan, chosen: float | None, path: Path, title: str) -> 
     axes.legend()
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(path, dpi=150)
+
+
+def save_training_curves(histories: dict[str, dict], path: Path) -> None:
+    """Save loss and AUC-PR per epoch, train and validation, one column per model."""
+    from matplotlib.figure import Figure  # dev dependency: the API image does not have it
+
+    figure = Figure(figsize=(4.5 * len(histories), 6), layout="tight")
+    axes = figure.subplots(2, len(histories), squeeze=False, sharex="col")
+    for column, (name, history) in zip(axes.T, histories.items(), strict=True):
+        for ax, metric in zip(column, ("loss", "auc_pr"), strict=True):
+            ax.plot(history[metric], label="train")
+            ax.plot(history[f"val_{metric}"], label="validation", linestyle="--")
+            ax.set(ylabel=metric)
+        column[0].set_title(name)
+        column[1].set_xlabel("epoch")
+    axes[0, 0].legend()
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(path, dpi=150)
