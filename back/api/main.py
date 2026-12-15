@@ -5,7 +5,9 @@ The package is loaded once at startup. If it cannot be loaded the API still star
 """
 
 import logging
+from collections.abc import Callable
 from contextlib import asynccontextmanager
+from functools import lru_cache
 from typing import Annotated
 
 import mlflow
@@ -13,7 +15,11 @@ import pandas as pd
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic_settings import BaseSettings
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
+from api.db.models import Prediction
+from api.db.settings import database_url
 from api.schemas import HealthResponse, ModelInfo, PatientInput, PredictionResponse
 
 log = logging.getLogger(__name__)
@@ -77,6 +83,19 @@ def loaded_model(request: Request):
 Model = Annotated[mlflow.pyfunc.PyFuncModel, Depends(loaded_model)]
 
 
+@lru_cache
+def get_engine():
+    return create_engine(database_url())
+
+
+def session_factory() -> Callable[[], Session]:
+    """Lazy on purpose: a missing or broken database must fail inside the save, not the request."""
+    return lambda: Session(get_engine())
+
+
+NewSession = Annotated[Callable[[], Session], Depends(session_factory)]
+
+
 @app.get("/health", summary="Liveness and model availability")
 def health(request: Request) -> HealthResponse:
     return HealthResponse(
@@ -95,7 +114,7 @@ def model_info(request: Request, model: Model) -> ModelInfo:
 
 
 @app.post("/predict", summary="Classify one patient profile")
-def predict(patient: PatientInput, model: Model) -> PredictionResponse:
+def predict(patient: PatientInput, model: Model, new_session: NewSession) -> PredictionResponse:
     row = patient.model_dump()
     for field in NUMERIC_FIELDS:
         row[field] = float("nan") if row[field] is None else float(row[field])
@@ -104,9 +123,16 @@ def predict(patient: PatientInput, model: Model) -> PredictionResponse:
     except Exception:
         log.exception("The model package failed on a valid request")
         raise HTTPException(status_code=500, detail="Prediction failed") from None
-    return PredictionResponse(
+    response = PredictionResponse(
         probability=float(result["probability"]),
         label=int(result["label"]),
         threshold=float(result["threshold"]),
         model_version=model.metadata.metadata["model_version"],
     )
+    try:  # the audit trail must never hide the prediction
+        with new_session() as session:
+            session.add(Prediction(**patient.model_dump(), **response.model_dump()))
+            session.commit()
+    except Exception:
+        log.exception("Could not store the prediction")
+    return response
