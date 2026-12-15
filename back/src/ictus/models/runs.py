@@ -33,7 +33,7 @@ MODELS: dict[str, tuple[Callable[[], Pipeline], dict]] = {
         {"class_weight": "balanced", "n_estimators": N_TREES, "min_samples_leaf": MIN_SAMPLES_LEAF},
     ),
 }
-RUN_PREFIX = "t19"
+RUN_NAMES = {"logreg": "logistic-regression-balanced", "rf": "random-forest-balanced"}
 
 
 def fit_and_choose(
@@ -69,7 +69,7 @@ def log_validation_runs(
                 continue
             package = save_package(model[:-1], model[-1], threshold, name, Path(tmp) / name)
             run_ids[name] = log_run(
-                run_name=f"{RUN_PREFIX}-{name}",
+                run_name=RUN_NAMES[name],
                 params={**hyperparameters, "model": name, "precision_floor": precision_floor},
                 y_train=train[TARGET],
                 p_train=p_train,

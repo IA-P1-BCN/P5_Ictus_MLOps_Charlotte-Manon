@@ -37,7 +37,7 @@ def test_every_model_logs_a_run_with_the_same_metric_names(tracking, train, val)
     assert list(run_ids) == list(MODELS)
     names = {name: set(mlflow.get_run(run_id).data.metrics) for name, run_id in run_ids.items()}
     assert names["logreg"] == names["rf"] == set(METRIC_NAMES)
-    assert mlflow.get_run(run_ids["rf"]).info.run_name == "t19-rf"
+    assert mlflow.get_run(run_ids["rf"]).info.run_name == "random-forest-balanced"
 
 
 def test_each_run_uses_the_threshold_chosen_on_validation_for_its_own_model(tracking, train, val):
