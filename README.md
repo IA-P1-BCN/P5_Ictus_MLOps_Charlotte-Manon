@@ -139,6 +139,28 @@ default threshold 0.5 (`uv run python -m ictus.models.forest` from `back/`; the 
   5 point limit. A full-depth forest memorises the training patients (92 points). The leaf size of 20 was
   fixed before the first run and not searched; tuning is T22.
 - Confusion matrix: `reports/figures/forest_confusion_matrix.png`.
+
+### Cross-validation of the baselines (T12)
+
+With about 150 strokes in train, one validation split is a noisy judge. So the two baselines are also
+cross-validated: 5 stratified folds on **train only** (validation and test are not read), the whole
+pipeline refitted on each fold's training part, at the fixed threshold 0.5. Mean and standard deviation
+over the folds (`uv run python -m ictus.models.cross_validation`, add `--log` to log one MLflow run per
+model, named `cv-<model>`; an existing run is not logged again):
+
+| Model | Recall | Precision | AUC-PR | Train - CV recall |
+|---|---|---|---|---|
+| Logistic regression | 0.792 ± 0.087 | 0.138 | 0.206 ± 0.031 | 0.058 |
+| Random Forest (leaves of 20 or more) | 0.785 ± 0.078 | 0.129 | 0.176 ± 0.036 | 0.179 |
+
+- **Recall is noisy.** It moves by about 8 to 9 points from one fold to the next, more than our 5 point
+  tolerance, so a single validation recall (50 strokes) should not be over-read.
+- **On recall the two models are tied** (0.792 against 0.785, far inside the spread). On AUC-PR the logistic
+  regression is ahead by 0.030, about one standard deviation: a hint, not a proof.
+- **Overfitting alarm, again.** The forest's train-CV recall gap is 17.9 points, as on validation. The
+  logistic regression is at 5.8 points, just above the 5 point limit: small, but flagged.
+- These numbers use the default threshold 0.5 and are not comparable with the validation table of T19
+  (each model at its own threshold).
 ## Imbalance and the decision threshold (T14)
 
 Only about 5 % of the patients had a stroke, so the model is told that a missed stroke costs more
