@@ -137,8 +137,9 @@ def run(split_dir: Path = SPLIT_DIR, log: bool = False, figure_path: Path = FIGU
         f"Validation metrics at each variant's own threshold (precision floor {PRECISION_FLOOR}):"
     )
     print(validation_table(fitted, val).round(3).to_string())
-    save_training_curves({name: r.history for name, r in fitted.items()}, figure_path)
-    print(f"Training curves saved in {figure_path}")
+    if figure_path:  # opt-in: the PNG is tracked, a run on another machine must not rewrite it
+        save_training_curves({name: r.history for name, r in fitted.items()}, figure_path)
+        print(f"Training curves saved in {figure_path}")
 
     if log:
         print("\nMLflow runs:")
@@ -150,4 +151,6 @@ def run(split_dir: Path = SPLIT_DIR, log: bool = False, figure_path: Path = FIGU
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Log the three Keras validation runs (T19).")
     parser.add_argument("--log", action="store_true", help="log the runs to MLflow")
-    run(log=parser.parse_args().log)
+    parser.add_argument("--figure", action="store_true", help=f"write {FIGURE_PATH.name}")
+    args = parser.parse_args()
+    run(log=args.log, figure_path=FIGURE_PATH if args.figure else None)

@@ -286,7 +286,7 @@ All five runs, validation (50 strokes), seed 42, sorted by AUC-PR. A gap above 0
 
 ### Training curves and the train-validation gap (T15)
 
-`uv run python -m ictus.models.keras_runs` also writes `reports/figures/keras_training_curves.png`: loss and
+`uv run python -m ictus.models.keras_runs --figure` writes `reports/figures/keras_training_curves.png` (only on request, the PNG is tracked): loss and
 AUC-PR per epoch, train (solid) against validation (dashed), one column per Keras run. AUC-PR is plotted
 instead of recall because recall at the default 0.5 is 0 on both splits; the recall gap in the table above
 is measured at each run's own validation threshold.
