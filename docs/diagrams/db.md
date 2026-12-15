@@ -7,7 +7,7 @@ everywhere (tests, Docker, Render).
 Files: `back/api/db/models.py` (the table), `back/api/db/settings.py` (where the database is),
 `back/alembic/` + `back/alembic.ini` (the migrations) · Tests: `back/tests/test_db.py`.
 
-**This ticket (T31) only creates the table.** Writing a row at each `/predict` call is T32.
+**T31 created the table; T32 fills it:** `/predict` writes one row per valid call (see `api.md` section 4).
 
 **How to read the boxes:** normal text explains, text in `code` names a file, a function, a table or a variable.
 
@@ -35,7 +35,7 @@ flowchart LR
     ML["📊 mlflow server"]
 
     ST -- "patient fields" --> API
-    API -. "T32: one row per call" .-> APPDB
+    API -- "T32: one row per valid call" --> APPDB
     ML --> MLDB
     PG --- APPDB
     PG --- MLDB
@@ -152,8 +152,7 @@ flowchart LR
     class M learn
 ```
 
-- **The model** (`Prediction`) is the schema written as a Python class. The code that will read and write rows
-  (T32) uses it.
+- **The model** (`Prediction`) is the schema written as a Python class. `/predict` uses it to write each row (T32).
 - **The migration** is a versioned script: `upgrade` builds the table, `downgrade` removes it. It is written by
   hand so it stays readable. Think of it as a **git history for the database structure**.
 - **`alembic_version`** is a one-row table that Alembic creates to remember which migration was applied. That is
@@ -225,7 +224,7 @@ flowchart LR
 - **`DATABASE_URL` is not written in `.env`.** Compose builds it from the three `POSTGRES_*` variables, so the
   password exists in one place only. A `DATABASE_URL` line in `.env` would be ignored.
 - **`postgres` in the URL is the service name**, not an internet address. It only works inside Docker.
-- **One function, one rule.** Alembic uses `database_url()` now, the API will use it in T32. The error message
+- **One function, one rule.** Alembic and the API (`get_engine()` in `main.py`, T32) both use `database_url()`. The error message
   never contains the password (the example URL in it is made up).
 
 ---
@@ -236,7 +235,7 @@ flowchart LR
 |---|---|
 | `Base` | the parent class of every table of the app (SQLAlchemy needs it to list the tables) |
 | `Prediction` | the table `predictions`, as a Python class |
-| `database_url()` | gives the database address, or stops with a clear message |
+| `database_url()` | gives the database address, or stops with a clear message (the API catches that stop when saving, and logs it) |
 | `alembic.ini` | says where the migrations are; `prepend_sys_path = .` lets the command find the `api` package in the container |
 | `alembic/env.py` | connects to the database with `database_url()` and gives the model to Alembic |
 | `alembic/versions/0001_…` | the first migration: creates / drops the table |
@@ -277,5 +276,5 @@ the `alembic` command did not find the `api` package, fixed with `prepend_sys_pa
 
 | Ticket | What it adds |
 |---|---|
-| T32 | `/predict` writes one row per valid call, stores nothing for an invalid one, and handles a database failure without breaking the answer |
-| later | running the migration automatically at API start (to decide in T32 or T33, because on Render nobody can type the command) |
+| T32 (done) | `/predict` writes one row per valid call, stores nothing for an invalid one, and logs a database failure without breaking the answer. Tests: `back/tests/test_api.py`, section "T32" |
+| T33 | deploy on Render; the migration already runs at API start, so nobody has to type the command there |
