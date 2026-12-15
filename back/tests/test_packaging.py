@@ -13,8 +13,9 @@ from mlflow.exceptions import MlflowException
 from api.schemas import PatientInput
 from ictus import tracking
 from ictus.models.baseline import build_baseline
+from ictus.models.keras_nn import KerasConfig, fit_keras
 from ictus.packaging import save_package
-from ictus.preprocessing import RAW_FIELDS
+from ictus.preprocessing import RAW_FIELDS, build_preprocessor
 from tests.conftest import imbalanced_patients, make_patients
 
 
@@ -97,14 +98,36 @@ def test_integers_sent_to_the_api_reach_the_package_as_floats(package, bmi):
     assert out["probability"].between(0, 1).all()
 
 
-def test_a_package_of_another_model_kind_is_refused_at_load(fitted, tmp_path):
-    path = save_package(*fitted, 0.5, "keras-1", tmp_path / "pkg")
+def test_a_package_of_an_unsupported_model_kind_is_refused_at_load(fitted, tmp_path):
+    path = save_package(*fitted, 0.5, "onnx-1", tmp_path / "pkg")
     config_file = path / "artifacts" / "config.json"
-    config = json.loads(config_file.read_text()) | {"model_kind": "keras"}
+    config = json.loads(config_file.read_text()) | {"model_kind": "onnx"}
     config_file.write_text(json.dumps(config))
 
     with pytest.raises(ValueError, match="model_kind"):
         mlflow.pyfunc.load_model(str(path))
+
+
+def test_a_keras_model_goes_through_the_package(tmp_path):
+    train = imbalanced_patients(seed=0)
+    preprocessor = build_preprocessor()
+    X = preprocessor.fit_transform(train).astype("float32")
+    y = train["stroke"].to_numpy()
+    model, _ = fit_keras(X, y, X, y, KerasConfig(epochs=2))
+
+    path = save_package(preprocessor, model, 0.5, "keras-1", tmp_path / "pkg")
+
+    files = {f.name for f in (path / "artifacts").iterdir()}
+    assert files == {"preprocessor.joblib", "model.keras", "config.json"}
+    config = json.loads((path / "artifacts" / "config.json").read_text())
+    assert config["model_kind"] == "keras"
+
+    raw = raw_patients(3)
+    out = mlflow.pyfunc.load_model(str(path)).predict(raw)
+    direct = model.predict(preprocessor.transform(raw).astype("float32"), verbose=0).ravel()
+
+    assert list(out.columns) == ["probability", "label", "threshold"]
+    np.testing.assert_allclose(out["probability"], direct, rtol=1e-5)
 
 
 def test_a_folder_with_content_is_refused(fitted, tmp_path):
