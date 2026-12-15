@@ -5,6 +5,7 @@ from pathlib import Path
 
 import keras
 import numpy as np
+from sklearn.utils.class_weight import compute_class_weight
 
 from ictus.config import MODELS_DIR
 from ictus.preprocessing import build_preprocessor
@@ -27,6 +28,17 @@ class KerasConfig:
     batch_size: int = 64
     patience: int = 10  # epochs without improvement before early stopping fires
     seed: int = 42
+    class_weight: bool = False  # True: errors on the rare positive class weigh more in the loss
+
+
+def balanced_class_weight(y: np.ndarray) -> dict[int, float]:
+    """Weight of each class so both count the same in the loss: n / (2 * class count).
+
+    The same formula as `class_weight="balanced"` of the sklearn baseline, so models compare fairly.
+    """
+    classes = np.unique(y)
+    weights = compute_class_weight("balanced", classes=classes, y=y)
+    return dict(zip(classes.tolist(), weights, strict=True))
 
 
 def build_model(n_features: int, config: KerasConfig) -> keras.Sequential:
@@ -73,6 +85,7 @@ def fit_keras(
         epochs=config.epochs,
         batch_size=config.batch_size,
         callbacks=[early_stopping],
+        class_weight=balanced_class_weight(y_train) if config.class_weight else None,
         verbose=0,
     )
     return model, history

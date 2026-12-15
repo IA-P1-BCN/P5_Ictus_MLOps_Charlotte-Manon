@@ -200,7 +200,7 @@ How to read it:
 
 ## MLflow runs: logistic regression and Random Forest (T19)
 
-Two of the five runs (the Keras runs come from the neural network work). Each model is fitted on train,
+Two of the five runs (the three Keras runs are in the next section). Each model is fitted on train,
 gets **its own threshold chosen on validation** (rule of the previous section, precision floor 0.15), and is
 logged to the `ictus` experiment with the shared `val_*` metrics and its model package. The test split is
 not read.
@@ -237,6 +237,45 @@ duplicates. To redo a run, delete the old one in the MLflow UI first.
 
   The logistic regression is ahead of the forest on every validation metric. With 50 strokes in validation
   (one patient is 2 recall points), the AUC trend is more reliable than the recall differences.
+
+## MLflow runs: the three Keras runs (T19)
+
+The other three of the five runs. Same rules as above: fitted on train, **own threshold chosen on
+validation** (precision floor 0.15), shared `val_*` metrics, model package attached, test split not read.
+The variants change **one thing at a time**, so a difference can be traced to its cause.
+
+```bash
+# from back/, with MLFLOW_TRACKING_URI set (from the host: http://localhost:5001)
+uv run python -m ictus.models.keras_runs          # prints the validation table only
+uv run python -m ictus.models.keras_runs --log    # also logs the three runs
+```
+
+| Run | Dropout | L2 | `class_weight` |
+|---|---|---|---|
+| `keras-base` | 0 | 0 | no |
+| `keras-class-weight` | 0 | 0 | yes (same "balanced" formula as the sklearn models) |
+| `keras-dropout-l2` | 0.3 | 1e-3 | no |
+
+All five runs, validation (50 strokes), seed 42, sorted by AUC-PR. A gap above 0.05 is the flagged alarm:
+
+| Run | Threshold | Recall | Precision | AUC-PR | Train - validation recall |
+|---|---|---|---|---|---|
+| `keras-dropout-l2` | 0.07 | 0.76 | 0.160 | 0.244 | 0.099 (alarm) |
+| `logistic-regression-balanced` | 0.54 | 0.80 | 0.156 | 0.232 | 0.032 |
+| `random-forest-balanced` | 0.59 | 0.66 | 0.157 | 0.216 | 0.239 (alarm) |
+| `keras-base` | 0.07 | 0.76 | 0.150 | 0.215 | 0.072 (alarm) |
+| `keras-class-weight` | 0.49 | 0.46 | 0.154 | 0.164 | 0.533 (alarm) |
+
+- **Class weight does not help here.** `keras-class-weight` is the worst on AUC-PR, which does not depend on
+  the threshold, so the weighting made the *ranking* of patients worse, and it overfits the most. The
+  validation threshold already corrects the imbalance, so the weighting is partly redundant.
+- **Dropout and L2 give the best AUC-PR, and still a flagged gap** (0.099). Regularising helps compared with
+  `keras-base` (0.215), but not enough to get under the 5 point limit. Only the logistic regression is within it.
+- **No model is proven better yet.** With 50 strokes in validation (one patient is 2 recall points), a
+  0.012 AUC-PR difference between `keras-dropout-l2` and the logistic regression is within the noise. Tuning
+  (T22) and the selection rule, including how a flagged gap is treated (T21), decide.
+- Early stopping watches the validation loss, so validation is also used to stop the training, not only to
+  choose the threshold. The test split stays untouched.
 
 ## Workflow
 

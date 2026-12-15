@@ -41,9 +41,9 @@ flowchart LR
     class BUILD,FIT,SAVE step
 ```
 
-**What the file does NOT do:** it does not clean the data (that is `preprocessing.py`), it does not handle the
-imbalance with `class_weight` (planned for T19), it does not pick the threshold (T14), and it does not log to
-MLflow (T19 and T20). It receives numbers, trains, and returns a model.
+**What the file does NOT do:** it does not clean the data (that is `preprocessing.py`), it does not pick the threshold
+(`threshold.py`), and it does not log to MLflow (`keras_runs.py`, see `keras_runs.md`). It receives numbers, trains,
+and returns a model. The imbalance is handled **inside** `fit_keras`, but only when `config.class_weight` is on.
 
 ---
 
@@ -62,6 +62,7 @@ accident. To try another network, change a value here, not the code.
 | `batch_size` | `64` | patients seen before each weight update |
 | `patience` | `10` | epochs without improvement before early stopping fires |
 | `seed` | `42` | fixes every random choice, so a run can be repeated exactly |
+| `class_weight` | `False` | when `True`, a missed stroke costs more in the loss (`balanced_class_weight`, formula in section 8). Added in T19 |
 
 ---
 
@@ -276,7 +277,7 @@ Validation metrics at threshold 0.5:
   val_f1         0.000
   val_auc_roc    0.848
   val_auc_pr     0.244
-Train-validation gap: not reported until the threshold is tuned (T14, T19).
+Train-validation gap: not reported here; `keras_runs.py` reports it once the threshold is tuned.
 ```
 
 | Line | How to read it |
@@ -285,20 +286,21 @@ Train-validation gap: not reported until the threshold is tuned (T14, T19).
 | `val_recall` and `val_precision` = 0 | **not a bug.** Only ~5 % of patients have a stroke, and the network never goes above 42 %, so at threshold 0.5 it always answers "no" |
 | `val_auc_roc` = 0.848 | the network ranks patients with a stroke above the others well (0.5 = chance) |
 | `val_auc_pr` = 0.244 | more telling here than AUC-ROC. A random model scores about 0.05 (the stroke rate), so 0.244 is clearly better |
-| no train-validation gap | recall is 0 on both sides at 0.5, so a gap of 0 would prove nothing. It comes back with the tuned threshold (T14, T19) |
+| no train-validation gap | recall is 0 on both sides at 0.5, so a gap of 0 would prove nothing. It comes back with the tuned threshold (`keras_runs.py`) |
 
 **Compared with the logistic regression baseline (same split and preprocessor):** the AUC-ROC is the same
 (0.848 vs 0.850) and the AUC-PR is very close (0.244 vs 0.232). With 50 strokes in validation, one patient moves the
 recall by 2 points, so this difference is **noise**: at this stage the two models are equivalent.
-The recall at threshold 0.5 is **not comparable**: the baseline uses `class_weight="balanced"` and this network does not yet.
+The recall at threshold 0.5 is **not comparable**: the baseline uses `class_weight="balanced"` and this first network did not.
+(T19 added `class_weight` as an option and tuned the threshold: results in `keras_runs.md` and in the README.)
 
 **What comes next for the imbalance:**
 
 ```mermaid
 flowchart LR
-    NOW["NOW (T13)<br/>no class_weight<br/>threshold 0.5<br/>recall = 0"]
-    CW["T19: fit_keras gets a class_weight argument<br/>a missed stroke costs about 20 times more<br/>in the loss (3065 / (2 × 149) ≈ 10.3<br/>against 3065 / (2 × 2916) ≈ 0.53)"]
-    TH["T14 and T19: the threshold is chosen<br/>on VALIDATION, with precision ≥ 0.15"]
+    NOW["T13 (this output)<br/>no class_weight<br/>threshold 0.5<br/>recall = 0"]
+    CW["T19 (done): config.class_weight = True<br/>balanced_class_weight: n / (2 × count of the class)<br/>a missed stroke costs about 20 times more<br/>in the loss"]
+    TH["T19 (done): the threshold is chosen<br/>on VALIDATION, with precision ≥ 0.15"]
     SEL["T21: model chosen by the written rule<br/>T23: test looked at once"]
 
     NOW --> CW --> TH --> SEL
@@ -320,6 +322,7 @@ flowchart LR
 | `KerasConfig` | the settings of the network | no |
 | `build_model()` | draws and compiles the network (weights start random) | no |
 | `fit_keras()` | trains it, stops it in time, keeps the best epoch | **yes** (the weights) |
+| `balanced_class_weight()` | the weight of each class from the train labels (used only if `class_weight=True`) | **yes** (counts the train labels) |
 | `save_model()` / `load_model()` | write and read the `.keras` file | no |
 | `run()` | the script: data → preprocessing → training → metrics | no (it calls the pieces above) |
 | `THRESHOLD` | 0.5, **not tuned**, on purpose | no |

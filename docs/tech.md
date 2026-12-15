@@ -98,6 +98,10 @@ smoking_status_never smoked, smoking_status_smokes
 One `mlflow.pyfunc` model holding the model, the fitted preprocessor and `config.json`. The caller
 passes raw fields and does no preprocessing.
 
+The model is a scikit-learn estimator (`model.joblib`, `model_kind` `sklearn` in `config.json`) or a
+Keras network (`model.keras`, native format, `model_kind` `keras`). Any other `model_kind` is refused
+when the package is loaded. The inputs and outputs below are the same for both.
+
 ```python
 model = mlflow.pyfunc.load_model(model_uri)   # MLFLOW_MODEL_URI, e.g. models:/ictus/1
 result = model.predict(patients)            # patients: DataFrame, one row per patient

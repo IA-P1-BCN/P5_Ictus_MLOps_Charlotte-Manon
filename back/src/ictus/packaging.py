@@ -9,7 +9,9 @@ import tempfile
 from pathlib import Path
 
 import joblib
+import keras
 import mlflow.pyfunc
+import numpy as np
 import pandas as pd
 from mlflow.models import ModelSignature
 from mlflow.types import ColSpec, Schema
@@ -28,13 +30,22 @@ class StrokePackage(mlflow.pyfunc.PythonModel):
 
     def load_context(self, context):
         self.preprocessor = joblib.load(context.artifacts["preprocessor"])
-        self.model = joblib.load(context.artifacts["model"])
         self.config = json.loads(Path(context.artifacts["config"]).read_text())
-        if self.config["model_kind"] != "sklearn":  # `predict` calls predict_proba
-            raise ValueError(f"unsupported model_kind: {self.config['model_kind']}")
+        kind = self.config["model_kind"]
+        if kind == "sklearn":
+            self.model = joblib.load(context.artifacts["model"])
+        elif kind == "keras":  # never pickled: the native .keras format
+            self.model = keras.saving.load_model(context.artifacts["model"])
+        else:
+            raise ValueError(f"unsupported model_kind: {kind}")
+
+    def _probability(self, features) -> np.ndarray:
+        if self.config["model_kind"] == "keras":
+            return self.model.predict(np.asarray(features, dtype="float32"), verbose=0).ravel()
+        return self.model.predict_proba(features)[:, 1]
 
     def predict(self, context, model_input, params=None) -> pd.DataFrame:
-        probability = self.model.predict_proba(self.preprocessor.transform(model_input))[:, 1]
+        probability = self._probability(self.preprocessor.transform(model_input))
         label = (probability >= self.config["threshold"]).astype(int)
         return pd.DataFrame(
             {"probability": probability, "label": label, "threshold": self.config["threshold"]}
@@ -50,18 +61,22 @@ def save_package(preprocessor, model, threshold: float, model_version: str, path
     if path.is_dir() and any(path.iterdir()):
         raise FileExistsError(f"package folder is not empty: {path}")
     with tempfile.TemporaryDirectory() as tmp:
+        is_keras = isinstance(model, keras.Model)
         parts = {
             "preprocessor": Path(tmp) / "preprocessor.joblib",
-            "model": Path(tmp) / "model.joblib",
+            "model": Path(tmp) / ("model.keras" if is_keras else "model.joblib"),
             "config": Path(tmp) / "config.json",
         }
         joblib.dump(preprocessor, parts["preprocessor"])
-        joblib.dump(model, parts["model"])
+        if is_keras:
+            model.save(parts["model"])
+        else:
+            joblib.dump(model, parts["model"])
         config = {
             "threshold": threshold,
             "model_version": model_version,
             "columns": RAW_FIELDS,
-            "model_kind": "sklearn",
+            "model_kind": "keras" if is_keras else "sklearn",
         }
         parts["config"].write_text(json.dumps(config))
         mlflow.pyfunc.save_model(

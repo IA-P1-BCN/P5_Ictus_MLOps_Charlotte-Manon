@@ -1,24 +1,63 @@
-"""FastAPI app. Uses a DUMMY model until the MLflow package exists (T27 replaces it)."""
+"""FastAPI app: serves the MLflow model package named in MLFLOW_MODEL_URI (docs/tech.md section 3).
 
-from fastapi import FastAPI
+The package is loaded once at startup. If it cannot be loaded the API still starts: /health says
+`model_loaded: false` and /predict and /model-info answer 503, never a made-up prediction.
+"""
+
+import logging
+from contextlib import asynccontextmanager
+from typing import Annotated
+
+import mlflow
+import pandas as pd
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic_settings import BaseSettings
 
 from api.schemas import HealthResponse, ModelInfo, PatientInput, PredictionResponse
 
-DUMMY_VERSION = "dummy-0 (not a real model)"
-DUMMY_THRESHOLD = 0.5
-DUMMY_PROBABILITY = 0.05  # roughly the dataset base rate; carries no information about the patient
+log = logging.getLogger(__name__)
+NUMERIC_FIELDS = ("age", "avg_glucose_level", "bmi")  # the package refuses integers for these
 
 
 class Settings(BaseSettings):
     cors_origins: str = "http://localhost:8501"  # comma-separated, from CORS_ORIGINS in .env
+    mlflow_model_uri: str = ""  # from MLFLOW_MODEL_URI, e.g. models:/ictus/1
+
+
+def registry_run_id(uri: str, package) -> str:
+    """Run id of the registered version (the package does not store it). Empty if unknown."""
+    try:
+        if uri.startswith("models:/"):
+            name, version = uri.removeprefix("models:/").split("/")[:2]
+            return mlflow.MlflowClient().get_model_version(name, version).run_id
+    except Exception:
+        log.exception("Could not read the run id of %s from the registry", uri)
+        return ""
+    return package.metadata.run_id or ""
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.model = None
+    app.state.run_id = ""
+    uri = Settings().mlflow_model_uri
+    if uri:
+        try:
+            app.state.model = mlflow.pyfunc.load_model(uri)
+            app.state.run_id = registry_run_id(uri, app.state.model)
+        except Exception:
+            log.exception("Could not load the model package %s", uri)
+    else:
+        log.warning("MLFLOW_MODEL_URI is not set: no model loaded")
+    yield
 
 
 app = FastAPI(
     title="Ictus API",
     description="Stroke classification prototype. Classification of a profile, not a proven future "
     "risk. Never send real patient data.",
+    lifespan=lifespan,
 )
 app.add_middleware(
     CORSMiddleware,
@@ -28,25 +67,46 @@ app.add_middleware(
 )
 
 
+def loaded_model(request: Request):
+    model = getattr(request.app.state, "model", None)
+    if model is None:
+        raise HTTPException(status_code=503, detail="Model not available")
+    return model
+
+
+Model = Annotated[mlflow.pyfunc.PyFuncModel, Depends(loaded_model)]
+
+
 @app.get("/health", summary="Liveness and model availability")
-def health() -> HealthResponse:
-    return HealthResponse(status="ok", model_loaded=False)
+def health(request: Request) -> HealthResponse:
+    return HealthResponse(
+        status="ok", model_loaded=getattr(request.app.state, "model", None) is not None
+    )
 
 
-@app.get("/model-info", summary="Model version, decision threshold and input fields")
-def model_info() -> ModelInfo:
+@app.get("/model-info", summary="Model version, run id, decision threshold and input fields")
+def model_info(request: Request, model: Model) -> ModelInfo:
     return ModelInfo(
-        version=DUMMY_VERSION,
-        threshold=DUMMY_THRESHOLD,
+        version=model.metadata.metadata["model_version"],
+        run_id=request.app.state.run_id,
+        threshold=model.metadata.metadata["threshold"],
         fields=list(PatientInput.model_fields),
     )
 
 
-@app.post("/predict", summary="Classify one patient profile (dummy until T27)")
-def predict(patient: PatientInput) -> PredictionResponse:
+@app.post("/predict", summary="Classify one patient profile")
+def predict(patient: PatientInput, model: Model) -> PredictionResponse:
+    row = patient.model_dump()
+    for field in NUMERIC_FIELDS:
+        row[field] = float("nan") if row[field] is None else float(row[field])
+    try:
+        result = model.predict(pd.DataFrame([row])).iloc[0]
+    except Exception:
+        log.exception("The model package failed on a valid request")
+        raise HTTPException(status_code=500, detail="Prediction failed") from None
     return PredictionResponse(
-        probability=DUMMY_PROBABILITY,
-        label=int(DUMMY_PROBABILITY >= DUMMY_THRESHOLD),
-        threshold=DUMMY_THRESHOLD,
-        model_version=DUMMY_VERSION,
+        probability=float(result["probability"]),
+        label=int(result["label"]),
+        threshold=float(result["threshold"]),
+        model_version=model.metadata.metadata["model_version"],
     )
