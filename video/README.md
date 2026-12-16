@@ -1,6 +1,7 @@
 # Video presentation (storyboard stage)
 
 Stick-figure Explainer film (Lemo-Opuscar library, style `stick-explainer`), in Spanish, about the decisions behind the model.
+Treatment is now v3 (reviewer points #138-#143 folded in); the 9 key frames still follow v2 except the fixed frame 1 subtitle.
 **Status: storyboard only. Nothing is produced yet.** Production is left to the reviewer.
 
 | File | What it is |
@@ -22,9 +23,9 @@ cd "$LIB" && node core/render/still.mjs "<abs path to>/video" 1 2 3 4 5 6 7 8 9 
 
 ## Before producing (open points, details in `TREATMENT.md`)
 
-- Final model, test numbers and train-test gap are not known yet (T21, T23): chapter 9 and frame 7 must be updated.
+- Final model, test numbers and train-test gap are not known yet (T21, T23, T24): chapter 9 (test report) and frame 7 must be updated.
 - MLflow has no registered model yet: do not say "the registered model" until T27 registers one.
-- Streamlit recording (about 40 s) depends on T28; the app is still a placeholder page.
+- The Streamlit demo is done live after the video (no recording inside it); it depends on T28. Keep a short local recording as plan B.
 - The frames use a local fallback font; the style's Jost is not installed (OFL, needs downloading).
 - Frame 4 is illustrative (20 patients, 1 stroke); frame 9 uses straight arms instead of the style's clasp rig.
 - If the runs change, retake the screenshots (`assets/mlflow/`): they show 2026-12-15 runs.
