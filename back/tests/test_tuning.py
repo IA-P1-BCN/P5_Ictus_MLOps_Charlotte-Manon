@@ -204,6 +204,34 @@ def test_a_study_already_logged_is_not_run_again(tracking, train, val):
     assert second.run_id == first.run_id
 
 
+def test_a_crashed_study_does_not_block_the_next_launch(monkeypatch, tracking, train, val):
+    import ictus.tune as tune_module
+
+    real_fit = tune_module.fit_keras
+    monkeypatch.setattr(
+        tune_module, "fit_keras", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("crash"))
+    )
+    with pytest.raises(RuntimeError, match="crash"):
+        run_tune(train, val, n_trials=1)
+    monkeypatch.setattr(tune_module, "fit_keras", real_fit)
+
+    second = run_tune(train, val, n_trials=1)
+
+    assert second.status == LOGGED
+    assert "val_auc_pr" in mlflow.get_run(second.run_id).data.metrics
+
+
+def test_a_study_without_best_trial_does_not_block_the_next_launch(tracking, train, val):
+    always_prune = optuna.pruners.ThresholdPruner(lower=2.0)
+    first = run_tune(train, val, n_trials=2, pruner=always_prune)
+    assert first.status == NO_BEST_TRIAL
+
+    second = run_tune(train, val, n_trials=1)
+
+    assert second.status == LOGGED
+    assert second.run_id != first.run_id
+
+
 def test_best_trial_is_compared_with_the_untuned_model_on_validation_metrics(tracking, train, val):
     untuned = {name: 0.5 for name in METRIC_NAMES}
     mlflow.set_experiment("ictus")

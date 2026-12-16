@@ -110,6 +110,23 @@ def _log_unfinished_trial(number: int, config: KerasConfig, state: str, metrics:
         mlflow.log_metrics(metrics)
 
 
+def finished_parent_run_id() -> str | None:
+    """Id of the latest `keras-optuna` run that finished and carries the best trial's metrics.
+
+    A study that crashed, was interrupted or ended without a best trial leaves a parent run that is
+    not FINISHED or has no `val_auc_pr`: it must not block the next launch.
+    """
+    found = mlflow.search_runs(
+        experiment_names=[EXPERIMENT],
+        filter_string=(
+            f"attributes.run_name = '{PARENT_RUN_NAME}' and attributes.status = 'FINISHED'"
+        ),
+        order_by=["attributes.start_time DESC"],
+        output_format="list",
+    )
+    return next((run.info.run_id for run in found if "val_auc_pr" in run.data.metrics), None)
+
+
 def tune(
     train: pd.DataFrame,
     val: pd.DataFrame,
@@ -124,7 +141,7 @@ def tune(
     """Search on validation AUC-PR and log the parent run and one child run per trial."""
     base = base or KerasConfig()
     mlflow.set_experiment(EXPERIMENT)
-    if previous := existing_run_id(EXPERIMENT, PARENT_RUN_NAME):
+    if previous := finished_parent_run_id():
         return LoggedRun(previous, ALREADY_LOGGED)  # do not spend the budget again
 
     preprocessor = build_preprocessor()
