@@ -408,14 +408,14 @@ The rule is coded in `ictus.models.selection` (`uv run python -m ictus.models.se
 
 | Run | Run id | Recall | Precision | AUC-PR | Train - validation recall | Result |
 |---|---|---|---|---|---|---|
-| `logistic-regression-balanced` | `d37b338ff6bf4956a290c47d5fc9d6a1` | **0.800** | 0.156 | 0.232 | 0.032 | **selected** |
-| `keras-optuna` | `3d7794ef78094bbdbe6d887a65e1a4b8` | 0.760 | 0.156 | 0.247 | 0.112 (alarm) | recall 0.04 lower |
-| `keras-dropout-l2` | `b5f9bb9e371a40638234ed47497ad347` | 0.760 | 0.160 | 0.244 | 0.099 (alarm) | recall 0.04 lower |
-| `keras-base` | `0f3d38466c3f4aeba7cd7fec16ccaffd` | 0.760 | 0.150 | 0.215 | 0.072 (alarm) | recall 0.04 lower |
-| `random-forest-balanced` | `b35764d1d62145648cdbe3b6e2e1a829` | 0.660 | 0.158 | 0.207 | 0.239 (alarm) | recall 0.14 lower |
-| `keras-class-weight` | `5bbf8cd7cec6450c8f3062a3656ac2d9` | 0.460 | 0.154 | 0.164 | 0.533 (alarm) | recall 0.34 lower |
+| `logistic-regression-balanced` | `7c44c1829392420fb2c777d9b7c5a287` | **0.800** | 0.156 | 0.232 | 0.032 | **selected** |
+| `keras-optuna` | `25b48ff5a39a4608a54a3c5aeeae72be` | 0.760 | 0.156 | 0.247 | 0.112 (alarm) | recall 0.04 lower |
+| `keras-dropout-l2` | `077e111899724befaa83eac89fd5fe5c` | 0.760 | 0.160 | 0.244 | 0.099 (alarm) | recall 0.04 lower |
+| `keras-base` | `2edaf6f609884f32b930db8d2f3e205c` | 0.760 | 0.150 | 0.215 | 0.072 (alarm) | recall 0.04 lower |
+| `random-forest-balanced` | `ca2fe6ec65634a168bfac030c4aebcd9` | 0.660 | 0.158 | 0.207 | 0.239 (alarm) | recall 0.14 lower |
+| `keras-class-weight` | `6a8122ccff9140b090717018a7178a02` | 0.460 | 0.154 | 0.164 | 0.533 (alarm) | recall 0.34 lower |
 
-**Final model: the balanced logistic regression, run `d37b338ff6bf4956a290c47d5fc9d6a1`**, threshold 0.54
+**Final model: the balanced logistic regression, run `7c44c1829392420fb2c777d9b7c5a287`**, threshold 0.54
 (the one stored in `back/models/threshold.json`). All six candidates meet the floor, so it is the recall that
 decides, with no tie. It is also the only candidate without a train-validation alarm.
 
