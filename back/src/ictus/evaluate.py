@@ -56,3 +56,22 @@ def save_training_curves(histories: dict[str, dict], path: Path) -> None:
     axes[0, 0].legend()
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(path, dpi=150)
+
+
+def save_importance_figure(permutation, coefficients, path: Path) -> None:
+    """Save the AUC-PR lost per shuffled field and, when there are any, the model coefficients."""
+    from matplotlib.figure import Figure  # dev dependency: the API image does not have it
+
+    panels = 1 if coefficients is None else 2
+    figure = Figure(figsize=(6 * panels, 4.5), layout="tight")
+    axes = figure.subplots(1, panels, squeeze=False)[0]
+    ranked = permutation.iloc[::-1]  # barh draws the first row at the bottom
+    axes[0].barh(ranked.index, ranked["auc_pr_drop"], xerr=ranked["auc_pr_drop_std"])
+    axes[0].set(xlabel="AUC-PR lost when the field is shuffled", title="Permutation (validation)")
+    if coefficients is not None:
+        top = coefficients.iloc[:10].iloc[::-1]
+        axes[1].barh(top.index, top, color=["tab:red" if c > 0 else "tab:blue" for c in top])
+        axes[1].axvline(0, color="grey", linewidth=0.8)
+        axes[1].set(xlabel="coefficient (red: raises the score)", title="Logistic regression")
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(path, dpi=150)
