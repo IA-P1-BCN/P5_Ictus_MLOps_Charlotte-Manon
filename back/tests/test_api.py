@@ -152,6 +152,30 @@ def test_predict_rejects_invalid_values_naming_the_field(client, change, field):
     assert ["body", field] in error_locations(r)
 
 
+@pytest.mark.parametrize(
+    ("change", "field"),
+    [
+        ({"age": "old"}, "age"),
+        ({"avg_glucose_level": "high"}, "avg_glucose_level"),
+        ({"bmi": "heavy"}, "bmi"),
+        ({"hypertension": "yes"}, "hypertension"),
+        ({"heart_disease": 0.5}, "heart_disease"),
+        ({"gender": 1}, "gender"),
+        ({"age": [40]}, "age"),
+    ],
+)
+def test_predict_rejects_a_value_of_the_wrong_type_naming_the_field(client, change, field):
+    r = client.post("/predict", json={**VALID_PATIENT, **change})
+
+    assert r.status_code == 422
+    assert ["body", field] in error_locations(r)
+
+
+@pytest.mark.parametrize("body", [{}, [], "text"])
+def test_predict_rejects_a_body_that_is_not_a_patient_object(client, body):
+    assert client.post("/predict", json=body).status_code == 422
+
+
 def test_predict_rejects_an_unknown_category_listing_the_allowed_values(client):
     r = client.post("/predict", json={**VALID_PATIENT, "work_type": "Pirate"})
 
