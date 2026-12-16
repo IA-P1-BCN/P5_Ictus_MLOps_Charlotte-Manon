@@ -126,7 +126,7 @@ registered model URI, API URL and allowed origins. `.env` is git-ignored; never 
     DECISIONS §5): they measure the noise between folds and the train–CV gap, and support preprocessing
     choices. They never rank models.
 
-  The final model is picked among the validation runs by a written rule (to be added here once decided, T21).
+  The final model is picked among the validation runs by a written rule (see "Choosing the final model", T21).
 
 ## Random Forest against the logistic regression (T11)
 
@@ -390,6 +390,48 @@ uv run python -m ictus.models.comparison --write   # also writes reports/model_c
   are within the noise of 50 validation strokes (one patient is 2 recall points).
 - Only the logistic regression stays under the 0.05 train-validation gap; the other four are flagged.
 - The choice of the final model is the selection rule of T21, not this table.
+
+## Choosing the final model (T21)
+
+**The rule.** Only validation numbers are used; the test split is not read. Candidates are the five
+validation runs plus the best tuned run (`keras-optuna`, the parent run; its child trials are not ranked).
+
+1. Keep the candidates whose validation **precision is at least 0.15** (the floor).
+2. Among them, the **highest validation recall** wins.
+3. A tie in recall is broken by the **higher validation AUC-PR**.
+4. A flagged train-validation gap (> 0.05) does **not** exclude a model: it is reported next to the winner,
+   and it must be explained if the winner has one.
+5. If nobody reaches the floor, the README says so and the floor is discussed, never lowered silently.
+
+The rule is coded in `ictus.models.selection` (`uv run python -m ictus.models.selection` from `back/`, with
+`MLFLOW_TRACKING_URI` set; it prints the ranking and the run id).
+
+| Run | Run id | Recall | Precision | AUC-PR | Train - validation recall | Result |
+|---|---|---|---|---|---|---|
+| `logistic-regression-balanced` | `d37b338ff6bf4956a290c47d5fc9d6a1` | **0.800** | 0.156 | 0.232 | 0.032 | **selected** |
+| `keras-optuna` | `3d7794ef78094bbdbe6d887a65e1a4b8` | 0.760 | 0.156 | 0.247 | 0.112 (alarm) | recall 0.04 lower |
+| `keras-dropout-l2` | `b5f9bb9e371a40638234ed47497ad347` | 0.760 | 0.160 | 0.244 | 0.099 (alarm) | recall 0.04 lower |
+| `keras-base` | `0f3d38466c3f4aeba7cd7fec16ccaffd` | 0.760 | 0.150 | 0.215 | 0.072 (alarm) | recall 0.04 lower |
+| `random-forest-balanced` | `b35764d1d62145648cdbe3b6e2e1a829` | 0.660 | 0.158 | 0.207 | 0.239 (alarm) | recall 0.14 lower |
+| `keras-class-weight` | `5bbf8cd7cec6450c8f3062a3656ac2d9` | 0.460 | 0.154 | 0.164 | 0.533 (alarm) | recall 0.34 lower |
+
+**Final model: the balanced logistic regression, run `d37b338ff6bf4956a290c47d5fc9d6a1`**, threshold 0.54
+(the one stored in `back/models/threshold.json`). All six candidates meet the floor, so it is the recall that
+decides, with no tie. It is also the only candidate without a train-validation alarm.
+
+- **The margin is small and the README says so.** 0.80 against 0.76 is 40 against 38 of the 50 validation
+  strokes: two patients, so no model is clearly better on recall (AUC-ROC is 0.850 for the logistic
+  regression and 0.851 for `keras-base`). The recall rule, the 0.15 floor and the AUC-PR tie-break date
+  from 2026-12-09 (`docs/DECISIONS.md`), before the runs; the clause on the train-validation gap and the
+  `keras-optuna` candidate were written in this section, after seeing the results. The winner would be the
+  same if the flagged models were excluded. What separates the logistic regression is the gap (0.032
+  against 0.07 to 0.53) and its simplicity, which the rule itself does not weigh.
+- **Tuning did not change the choice.** The Optuna run does not beat the logistic regression on recall (see the
+  T22 section); it was ranked with the others, as the rule requires.
+- **The floor stays at 0.15** (confirmed on the first results, reason in `docs/DECISIONS.md` §5). Every run ends
+  with a precision between 0.150 and 0.160, because each threshold is the one with the most recall that still
+  reaches the floor: the floor sets the operating point. At 0.15 about six alerts out of seven are false, which
+  is three times the 5 % base rate; lowering it after seeing validation would be tuning against it.
 
 ## Workflow
 

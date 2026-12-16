@@ -90,7 +90,7 @@ Limit: a blank `bmi` carrying signal is probably about how the data was collecte
 - Baselines: Logistic Regression (mandatory) + Random Forest as comparison point. CV on the baseline.
 - Keras dense network: 2 dense layers (64 → 32) + Dropout + L2 + EarlyStopping as starting point, varied in MLflow.
 - Imbalance: `class_weight` + threshold tuning (SMOTE only if time, applied inside the train fold only).
-- **Model selection rule** (to be written in the README): best **recall on validation** among models with **precision ≥ 0.15** (value to confirm after the first results); tie-break by AUC-PR.
+- **Model selection rule** (written in the README, "Choosing the final model", T21): best **recall on validation** among models with **precision ≥ 0.15**; tie-break by AUC-PR; a flagged train-validation gap (> 0.05) does not exclude a model, it is reported with the winner. The six candidates are the five validation runs plus the best tuned run (`keras-optuna`). **Floor confirmed at 0.15 on 2026-12-16**: all six runs reach it, so it never excluded a model, and every threshold sits at 0.150–0.160 precision because the threshold search stops at the floor. Changing it after seeing validation would be tuning against it. Result: the balanced logistic regression (run `d37b338ff6bf4956a290c47d5fc9d6a1`, recall 0.80, gap 0.032), by two patients over the Keras runs (0.76).
 - Threshold chosen on validation only, stored in `config.json`.
 - Serialization: sklearn pipeline → joblib; Keras → `.keras` (never pickle a Keras model); config → `config.json`.
 
@@ -201,5 +201,5 @@ Rules: every PR reviewed by the other; each of us must be able to explain **ever
 - [x] Sections 2-3 amended (nbstripout + HTML export, `uv`, no `requirements.txt`, Python 3.12).
 - [x] Split 60/20/20, seed 42 (§4) with the amendments of §4b.
 - [x] Repo structure (§9) confirmed.
-- [ ] Still to confirm: Kanban (§1) and CI check names, selection rule floor (precision >= 0.15, to revisit after the first results), work split (§12), milestone dates (§13).
+- [ ] Still to confirm: Kanban (§1) and CI check names, work split (§12), milestone dates (§13).
 - EDA branch: `docs/eda-first-review` (notebook `notebooks/01_eda.ipynb`). Nothing else of the EDA is committed on `main`.
