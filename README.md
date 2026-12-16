@@ -16,14 +16,14 @@ Done: repo and board, short EDA, preprocessing pipeline, baselines, Keras networ
 the written selection rule, the single test evaluation, model package and registry, FastAPI `/predict`
 backed by the registered model, Streamlit form, PostgreSQL storage of every prediction, Docker stack, feature importance.
 Deployed on Render ([public app](https://ictus-app-663i.onrender.com)). Still to come:
-performance report, clean-clone test and demo rehearsal. The plan is on the
+clean-clone test and demo rehearsal. The plan is on the
 [board](https://github.com/orgs/IA-P1-BCN/projects/78).
 
 ## Contents
 
 1. [Quick start](#quick-start) · [Data](#data) · [Requirements](#requirements) · [Install](#install)
 2. [Train, choose and register the model](#train-choose-and-register-the-model) · [Run the whole stack with Docker](#run-the-whole-stack-with-docker) · [Use the app](#use-the-app) · [Deploy on Render](#deploy-on-render)
-3. [Report](#report) · [Limits and warnings](#limits-and-warnings) · [Choosing the final model](#choosing-the-final-model-t21)
+3. [Performance report](#performance-report) · [Limits and warnings](#limits-and-warnings) · [Choosing the final model](#choosing-the-final-model-t21)
 4. [Modelling rules](#modelling-rules) and the experiment write-ups (T11 to T22, T16)
 
 ## Quick start
@@ -255,18 +255,66 @@ Also: `reports/` (rendered EDA, final test report, figures), `back/alembic/` (Po
 Listed with placeholder values in [`.env.example`](.env.example): PostgreSQL, MLflow tracking server,
 registered model URI, API URL and allowed origins. `.env` is git-ignored; never commit secrets.
 
-## Report
+## Performance report
 
-- **Final result on the test set (looked at once):** [`reports/final_test.md`](reports/final_test.md).
-  The chosen model, the balanced logistic regression (run `7c44c1829392420fb2c777d9b7c5a287`, threshold
-  0.54), finds **36 of the 50 test strokes** (recall 0.720, 95 % interval 0.58 to 0.83) with a precision of
-  0.137 (226 false alarms), AUC-ROC 0.808 and a train-test recall gap of 0.112. The gap is above our 5 point
-  limit, it is flagged and explained in that file, not tuned away.
-- **How the model was chosen:** [Choosing the final model (T21)](#choosing-the-final-model-t21) and the
-  validation tables above it (T11 to T22). The comparison table is
-  [Comparison table: baselines against Keras (T16)](#comparison-table-baselines-against-keras-t16).
-- **Data exploration:** [`reports/eda.html`](reports/eda.html) (rendered from `notebooks/01_eda.ipynb`).
-- Figures: [`reports/figures/`](reports/figures/). Decisions and their reasons: [`docs/DECISIONS.md`](docs/DECISIONS.md).
+What the delivered model does on patients it has never seen. The numbers come from the single test
+evaluation ([`reports/final_test.md`](reports/final_test.md)); the model and the threshold were chosen on
+validation before the test set was opened ([Choosing the final model](#choosing-the-final-model-t21)).
+The model is the balanced logistic regression (run `7c44c1829392420fb2c777d9b7c5a287`, threshold 0.54).
+**It classifies who looks like a past stroke patient in this dataset; it does not predict the future.**
+
+### Metrics on the test set (1,022 patients, 50 strokes)
+
+| Metric | Test | Validation |
+|---|---|---|
+| **Recall** (strokes found) | **0.720** (36 of 50; 95 % interval 0.58 to 0.83) | 0.800 |
+| Precision | 0.137 | 0.156 |
+| F1 | 0.231 | 0.261 |
+| AUC-ROC | 0.808 | 0.850 |
+| AUC-PR | 0.206 | 0.232 |
+
+Recall on train is 0.832, so the train-test gap is **0.112**, above our 5 point limit. It is flagged and
+explained in [`reports/final_test.md`](reports/final_test.md) ("Reading the gap"), not tuned away.
+Accuracy is not a headline: a model that always answers "no stroke" would score 95 % accuracy and find
+no stroke at all.
+
+### Confusion matrix
+
+| | predicted no stroke | predicted stroke |
+|---|---|---|
+| actual no stroke | 746 | 226 |
+| actual stroke | 14 | 36 |
+
+![Confusion matrix on the test set](reports/figures/test_confusion_matrix.png)
+
+In plain words: out of 50 patients who had a stroke, the model flags 36 and misses 14. To do that it
+raises 262 alerts, of which 226 are false: about six alerts out of seven.
+
+### Which fields the model uses
+
+Permutation importance on validation (a field is shuffled, the score lost is measured), detail in
+[`reports/feature_importance.md`](reports/feature_importance.md):
+
+- **Age dominates.** Shuffling it costs 0.158 AUC-PR and about half of the recall.
+- **`bmi` comes second, mostly through the missing value.** The model uses *whether the BMI was recorded*
+  (19.9 % stroke rate when missing against 4.3 %) far more than the BMI itself. That reflects how the data
+  was collected, not a clinical factor.
+- **`work_type` comes third, probably as an age proxy** (children are young and had no stroke).
+- The other fields are within the noise on validation. This does not mean they do not matter: age carries
+  most of the same information (hypertension, for example, has a 13.8 % stroke rate against 3.9 % without).
+
+![Feature importance on validation](reports/figures/feature_importance.png)
+
+An importance is an association the model uses, not a cause of stroke and not advice about a patient.
+
+### Where to read more
+
+- How the model was chosen: [Choosing the final model (T21)](#choosing-the-final-model-t21), the validation
+  tables above it (T11 to T22) and the
+  [comparison table against Keras (T16)](#comparison-table-baselines-against-keras-t16).
+- Data exploration: [`reports/eda.html`](reports/eda.html) (from `notebooks/01_eda.ipynb`).
+- All figures: [`reports/figures/`](reports/figures/). Decisions and their reasons: [`docs/DECISIONS.md`](docs/DECISIONS.md).
+- What these numbers do **not** say: [Limits and warnings](#limits-and-warnings) below.
 
 ## Limits and warnings
 
