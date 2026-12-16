@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from ictus.models.bmi_comparison import (
+    BMI_EXPERIMENT,
     VARIANTS,
     choose,
     compare,
@@ -94,7 +95,9 @@ def test_log_without_a_tracking_server_is_refused_before_any_work(tmp_path, monk
 
 def test_each_variant_is_logged_with_its_tags_and_a_loadable_package(tmp_path):
     mlflow.set_tracking_uri(f"sqlite:///{tmp_path / 'mlflow.db'}")
-    experiment = mlflow.create_experiment("ictus", artifact_location=(tmp_path / "art").as_uri())
+    experiment = mlflow.create_experiment(
+        BMI_EXPERIMENT, artifact_location=(tmp_path / "art").as_uri()
+    )
     train = imbalanced_patients(1)
 
     run_ids = log_variants(train, data_version="test")

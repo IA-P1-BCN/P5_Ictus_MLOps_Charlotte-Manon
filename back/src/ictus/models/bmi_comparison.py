@@ -28,7 +28,10 @@ from ictus.tracking import (
     require_tracking_server,
 )
 
-EXPERIMENT = "ictus"
+EXPERIMENT = "ictus"  # the validation runs that are ranked; every other module imports this one
+# The T39 runs answered one question (how to handle a missing BMI) and use cross-validation
+# metrics (`cv_*`), so they live apart from the ranked runs, which all share the `val_*` names.
+BMI_EXPERIMENT = "ictus-bmi-t39"
 VARIANTS = {
     "A": ("median", True),
     "B": ("knn", True),
@@ -67,7 +70,7 @@ def choose(folds: dict) -> tuple[str, bool]:
 
 def log_variants(train: pd.DataFrame, data_version: str) -> dict[str, str]:
     """Log one CV run per variant, with its package refitted on all of train. Returns run ids."""
-    mlflow.set_experiment(EXPERIMENT)
+    mlflow.set_experiment(BMI_EXPERIMENT)
     run_ids = {}
     with tempfile.TemporaryDirectory() as tmp:
         for name, (imputer, flag) in VARIANTS.items():
