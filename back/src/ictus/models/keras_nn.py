@@ -67,8 +67,11 @@ def fit_keras(
     X_val: np.ndarray,
     y_val: np.ndarray,
     config: KerasConfig | None = None,
+    callbacks: list[keras.callbacks.Callback] | None = None,
 ) -> tuple[keras.Sequential, keras.callbacks.History]:
     """Train with early stopping on validation loss; return (model, history).
+
+    `callbacks` run after the early stopping one (T22 uses one to prune a bad Optuna trial).
 
     The seed is set before the network is built: the starting weights are drawn there.
     """
@@ -84,7 +87,7 @@ def fit_keras(
         validation_data=(X_val, y_val),
         epochs=config.epochs,
         batch_size=config.batch_size,
-        callbacks=[early_stopping],
+        callbacks=[early_stopping, *(callbacks or [])],
         class_weight=balanced_class_weight(y_train) if config.class_weight else None,
         verbose=0,
     )

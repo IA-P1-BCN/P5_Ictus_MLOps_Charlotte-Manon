@@ -119,3 +119,15 @@ def test_class_weight_makes_the_network_predict_higher_probabilities(data):
     p_weighted = fit_keras(X_train, y_train, X_val, y_val, weighted)[0].predict(X_val, verbose=0)
 
     assert p_weighted.mean() > p_plain.mean()
+
+
+def test_fit_keras_runs_the_callbacks_it_is_given(data):
+    class CountEpochs(keras.callbacks.Callback):
+        epochs = 0
+
+        def on_epoch_end(self, epoch, logs=None):
+            self.epochs += 1
+
+    counter = CountEpochs()
+    _, history = fit_keras(*data, KerasConfig(units=(4,), epochs=3), callbacks=[counter])
+    assert counter.epochs == len(history.history["loss"])

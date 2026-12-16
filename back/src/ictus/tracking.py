@@ -120,9 +120,13 @@ def _git_commit() -> str:
     return out.stdout.strip()
 
 
-def log_run(
+def _check_package(package_dir) -> None:
+    if not (Path(package_dir) / "MLmodel").is_file():
+        raise FileNotFoundError(f"No pyfunc package (MLmodel file) in {package_dir}")
+
+
+def log_to_active_run(
     *,
-    run_name,
     params,
     y_train,
     p_train,
@@ -132,25 +136,34 @@ def log_run(
     seed,
     data_version,
     package_dir,
-) -> str:
-    """Log one training run with the fixed metric set. Returns the MLflow run id.
+) -> None:
+    """Log the fixed metric set, params and package into the MLflow run that is already open.
 
     Only train and validation data come in: the test set cannot be logged from here.
     `package_dir` is a saved pyfunc package built elsewhere (T20); it is logged as is.
     """
-    if not (Path(package_dir) / "MLmodel").is_file():
-        raise FileNotFoundError(f"No pyfunc package (MLmodel file) in {package_dir}")
+    _check_package(package_dir)
     metrics = compute_metrics(y_val, p_val, threshold)
     train_recall = recall_score(y_train, np.asarray(p_train) >= threshold, zero_division=0)
     metrics["train_val_gap"] = float(train_recall - metrics["val_recall"])
 
-    with mlflow.start_run(run_name=run_name) as run:
-        mlflow.log_params(
-            {**params, "threshold": threshold, "seed": seed, "data_version": data_version}
-        )
-        mlflow.set_tag("git_commit", _git_commit())
-        mlflow.log_metrics(metrics)
-        mlflow.log_artifacts(str(package_dir), artifact_path="model_package")
+    mlflow.log_params(
+        {**params, "threshold": threshold, "seed": seed, "data_version": data_version}
+    )
+    mlflow.set_tag("git_commit", _git_commit())
+    mlflow.log_metrics(metrics)
+    mlflow.log_artifacts(str(package_dir), artifact_path="model_package")
+
+
+def log_run(*, run_name, nested=False, package_dir, **logged) -> str:
+    """Log one training run with the fixed metric set. Returns the MLflow run id.
+
+    `nested=True` makes it a child of the run that is open (T22 trials). The other arguments are
+    those of `log_to_active_run`. A missing package is refused before any run is created.
+    """
+    _check_package(package_dir)
+    with mlflow.start_run(run_name=run_name, nested=nested) as run:
+        log_to_active_run(package_dir=package_dir, **logged)
         return run.info.run_id
 
 

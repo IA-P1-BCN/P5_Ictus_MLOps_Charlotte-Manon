@@ -290,3 +290,29 @@ def test_cv_run_sets_the_tags_it_is_given(client, package_dir):
 def test_cv_run_cannot_override_the_evaluation_tag(client, package_dir):
     run_id = cv_run(package_dir, tags={"evaluation": "validation"})
     assert client.get_run(run_id).data.tags["evaluation"] == "cv_train"
+
+
+def test_log_run_can_be_nested_under_an_active_run(client, package_dir):
+    with mlflow.start_run(run_name="parent") as parent:
+        child = run(package_dir, run_name="child", nested=True)
+    assert client.get_run(child).data.tags["mlflow.parentRunId"] == parent.info.run_id
+    assert set(client.get_run(child).data.metrics) == set(tracking.METRIC_NAMES)
+
+
+def test_log_to_active_run_logs_into_the_run_that_is_open(client, package_dir):
+    kwargs = dict(
+        params={"model": "keras"},
+        y_train=[0, 0, 1, 1],
+        p_train=[0.1, 0.2, 0.8, 0.9],
+        y_val=Y_TRUE,
+        p_val=Y_PROBA,
+        threshold=0.5,
+        seed=42,
+        data_version="split-v1",
+        package_dir=package_dir,
+    )
+    with mlflow.start_run(run_name="parent") as parent:
+        tracking.log_to_active_run(**kwargs)
+    data = client.get_run(parent.info.run_id).data
+    assert set(data.metrics) == set(tracking.METRIC_NAMES)
+    assert data.params["threshold"] == "0.5"
