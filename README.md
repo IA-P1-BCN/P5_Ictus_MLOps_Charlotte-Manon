@@ -85,6 +85,16 @@ machine, set `MLFLOW_TRACKING_URI=http://localhost:5001`. Use a password without
 (it is put as is into a connection URL, for the API and for MLflow).
 The `api` container runs `alembic upgrade head` before it starts, so the `predictions` table is always there.
 
+## Deploy on Render
+
+`render.yaml` describes the API, the Streamlit app and a Postgres database, all on the free plan.
+In the Render dashboard: **New > Blueprint**, pick this repository, then type the public URL of
+`ictus-api` as `API_URL` of `ictus-app`. The API image (`back/Dockerfile.render`) carries the model
+of `models:/ictus/1` (`back/serving_model/`) and has no TensorFlow.
+
+A free service sleeps when idle: the first request afterwards can take about a minute.
+Never send real patient data: the app is public and stores what it receives.
+
 ## Project layout
 
 ```

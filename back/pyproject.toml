@@ -13,9 +13,11 @@ dependencies = [
     "pydantic-settings>=2.16.4",
     "scikit-learn>=1.9.1",
     "sqlalchemy>=2.1.10",
-    "tensorflow>=2.22.0",
     "uvicorn>=0.56.0",
 ]
+
+[tool.uv]
+default-groups = ["dev", "keras"]
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
@@ -47,6 +49,10 @@ dev = [
     "pyyaml>=6.0.4",
     "ruff>=0.17.6",
     "seaborn>=0.13.2",
+]
+# Left out of the Render image (Dockerfile.render): the chosen model is a logistic regression.
+keras = [
+    "tensorflow>=2.22.0",
 ]
 train = [
     "optuna>=5.1.0",

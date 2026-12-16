@@ -9,7 +9,6 @@ import tempfile
 from pathlib import Path
 
 import joblib
-import keras
 import mlflow.pyfunc
 import numpy as np
 import pandas as pd
@@ -35,6 +34,8 @@ class StrokePackage(mlflow.pyfunc.PythonModel):
         if kind == "sklearn":
             self.model = joblib.load(context.artifacts["model"])
         elif kind == "keras":  # never pickled: the native .keras format
+            import keras  # only here: the deployed image has no TensorFlow
+
             self.model = keras.saving.load_model(context.artifacts["model"])
         else:
             raise ValueError(f"unsupported model_kind: {kind}")
@@ -54,6 +55,8 @@ class StrokePackage(mlflow.pyfunc.PythonModel):
 
 def save_package(preprocessor, model, threshold: float, model_version: str, path: Path) -> Path:
     """Write the package in `path` (a folder with an `MLmodel` file) and return it."""
+    import keras
+
     threshold = float(threshold)  # a numpy float cannot be written in the MLmodel yaml
     if not 0 <= threshold <= 1:  # also false for nan
         raise ValueError(f"threshold must be between 0 and 1, got {threshold}")

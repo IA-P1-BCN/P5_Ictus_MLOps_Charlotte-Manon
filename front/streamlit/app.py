@@ -94,7 +94,7 @@ def error_message(response):
 def classify(patient):
     try:
         with st.spinner("Classifying..."):
-            response = httpx.post(f"{API_URL}/predict", json=patient, timeout=15)
+            response = httpx.post(f"{API_URL}/predict", json=patient, timeout=90)  # a sleeping Render service is slow
     except httpx.HTTPError:
         st.error("The API is not reachable right now. Please try again in a moment.")
         return
