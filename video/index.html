@@ -406,8 +406,8 @@ FRAMES[8] = () => {
   // where he came from: footsteps along his ground (mute, dashed), left to right
   g.save(); g.strokeStyle = C.mute; g.lineWidth = GUIDE; g.setLineDash([14, 14]); g.beginPath(); g.moveTo(520, gy + 22); g.lineTo(fx - 110, gy + 22); g.stroke(); g.restore();
   arrowHead(fx - 110, gy + 22, 0, 18, C.mute, GUIDE);
-  // ink bracket round the val_recall column (ink, never accent: accent only means "patient who had a stroke")
-  g.save(); g.strokeStyle = C.ink; g.lineWidth = 5; g.lineJoin = 'round'; g.strokeRect(1628, 148, 80, 296); g.restore();
+  // ink bracket round the four metric columns named by the voice (ink, never accent: accent only means "patient who had a stroke")
+  g.save(); g.strokeStyle = C.ink; g.lineWidth = 5; g.lineJoin = 'round'; g.strokeRect(1332, 148, 376, 296); g.restore();
   figure({ x: fx, gy, S }, stand(6, { ra: 2.6, rb: .04, la: -.5, lb: .25, head: -.14, lean: -.03 }));   // arm up and right, at the bracket
   SUB('Aquí veis las mismas métricas, con los mismos nombres, en cada run.');
 };

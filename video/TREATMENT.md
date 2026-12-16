@@ -56,7 +56,10 @@ resaltar otra cosa. Para señalar elementos en las capturas se usan corchetes y 
 
 ## 6. Capítulos, guion y planos
 
-Locución ≈ 2,3 palabras/s. Los tiempos son aproximados; se fijan con la voz real.
+Los tiempos son aproximados; se fijan con la voz real. Medido el 16/12 con la voz elegida (3 líneas del cap. 1:
+35 palabras en 11,8 s): ≈ 3 palabras/s, no las 2,3 estimadas antes. A ese ritmo cada locución cabe en su hueco
+(los más justos: cap. 5 ≈ 40 s de 45, cap. 6 ≈ 49 s de 60, cap. 4 ≈ 60 s de 95), así que la tabla no cambia.
+Volver a comprobarlo cuando estén generadas todas las líneas.
 
 | Cap. | Título | Inicio | Duración |
 |---|---|---|---|
@@ -269,7 +272,7 @@ abajo a la izquierda con la barra de acento, una línea en español, por encima 
 | Curvas de pérdida (cap. 6) | `reports/figures/keras_training_curves.png` | Existe; una columna por run Keras (comprobado 16/12) |
 | Tabla T16 (cap. 7) | Captura o recreación de la tabla del README | Existe en el README |
 | Matriz de confusión, métricas e importancia de variables del test (cap. 9) | Informes de T23/T24, con el formato de `reports/figures/*_confusion_matrix.png` | ⚠ Dependen de T21/T23/T24 |
-| Figura del EDA (cap. 5) | De `notebooks/01_eda.ipynb` / `reports/eda.html` (solo train) | ⚠ Leer las cifras antes de dibujar |
+| Figura del EDA (cap. 5) | De `notebooks/01_eda.ipynb` / `reports/eda.html` (solo train) | Cifras verificadas el 16/12 sobre train (cap. 5) |
 | Pantallas de trabajo (cap. 11) | Tablero, un PR con su revisión, CI en verde | ⚠ Capturar al final |
 | URL de Render (cap. 11 y demo) | Despliegue público | ⚠ Depende de T33 |
 | Demo de Streamlit | **En directo, fuera del vídeo.** Plan B: grabación corta guardada en local | ⚠ Depende de T28 |
