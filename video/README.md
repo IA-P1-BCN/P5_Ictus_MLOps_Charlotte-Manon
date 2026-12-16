@@ -1,0 +1,30 @@
+# Video presentation (storyboard stage)
+
+Stick-figure Explainer film (Lemo-Opuscar library, style `stick-explainer`), in Spanish, about the decisions behind the model.
+**Status: storyboard only. Nothing is produced yet.** Production is left to the reviewer.
+
+| File | What it is |
+|---|---|
+| `TREATMENT.md` | Treatment: structures considered, chapters, Spanish voice script, shot list, cue map, open points (marked ⚠) |
+| `storyboard_sheet.jpg`, `stills/` | The 9 key frames (sheet and full-size 1920x1080 stills) |
+| `storyboard/scenes.js` | Our nine frame scenes; `storyboard/engine.part.js` is the style engine copied from the library demo |
+| `index.html` | Generated page (`sh build_storyboard.sh`) that renders frame `t = 1..9` |
+| `assets/mlflow/` | Real MLflow screenshots (3840x2160, light theme) taken on 2026-12-16 from our local server |
+
+## Regenerate the key frames
+
+Needs the library (`claude plugin install lemo-opuscar@lemolab`, then its `setup.sh deps`); `$LIB` is its folder.
+
+```sh
+cd video && sh build_storyboard.sh
+cd "$LIB" && node core/render/still.mjs "<abs path to>/video" 1 2 3 4 5 6 7 8 9 --out "<abs path to>/video/stills"
+```
+
+## Before producing (open points, details in `TREATMENT.md`)
+
+- Final model, test numbers and train-test gap are not known yet (T21, T23): chapter 9 and frame 7 must be updated.
+- MLflow has no registered model yet: do not say "the registered model" until T27 registers one.
+- Streamlit recording (about 40 s) depends on T28; the app is still a placeholder page.
+- The frames use a local fallback font; the style's Jost is not installed (OFL, needs downloading).
+- Frame 4 is illustrative (20 patients, 1 stroke); frame 9 uses straight arms instead of the style's clasp rig.
+- If the runs change, retake the screenshots (`assets/mlflow/`): they show 2026-12-15 runs.
