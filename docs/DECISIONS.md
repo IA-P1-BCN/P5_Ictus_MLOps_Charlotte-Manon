@@ -106,6 +106,8 @@ Limit: a blank `bmi` carrying signal is probably about how the data was collecte
 ## 7. Optimisation (medium level)
 
 - Optuna (logged in MLflow). Cross-validation for the baseline. pytest on preprocessing and on the endpoint (`TestClient`).
+- **Keras tuning (T22, decided and run 2026-12-15).** Optuna maximises the **validation AUC-PR** (threshold-free); each trial's own threshold is chosen on validation (precision floor 0.15). Space: units {(32,16), (64,32), (128,64)}, dropout 0-0.5, L2 1e-5..1e-2 (log), learning rate 1e-4..1e-2 (log), `class_weight` yes/no, `batch_size` fixed at 64. Budget: 30 trials, 30 minutes, `TPESampler(seed=42)`, `MedianPruner(n_startup_trials=5, n_warmup_steps=5)` fed by the validation AUC-PR at each epoch. MLflow: parent run `keras-optuna` with the best trial's shared `val_*` metrics and its package, one nested child run per trial (tag `optuna_state`: `complete`, `pruned` or `no_threshold`; only `complete` children carry `val_*` metrics and a package, so only they can be ranked), `trials.csv` on the parent. Only train and validation are read.
+- **T22 result (honest).** 30 trials in 921 s: 17 finished, 13 pruned, best trial #3 (units (64,32), dropout 0.26, L2 6e-4, lr 1.2e-4, no class weight). Against the untuned `keras-dropout-l2` on validation: recall 0.76 vs 0.76, precision 0.156 vs 0.160, AUC-PR 0.247 vs 0.244, train-validation gap 0.112 vs 0.099 (both flagged). **Tuning did not help beyond noise** (50 validation strokes, 1 patient = 2 recall points; the best of 17 trials chosen on validation is also optimistic). The gap alarm is reported, never tuned against. T21 ranks the parent run `keras-optuna`, not its child runs.
 
 ## 8. API and front
 

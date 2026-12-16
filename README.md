@@ -284,6 +284,66 @@ All five runs, validation (50 strokes), seed 42, sorted by AUC-PR. A gap above 0
 - Early stopping watches the validation loss, so validation is also used to stop the training, not only to
   choose the threshold. The test split stays untouched.
 
+## Tuning the Keras network with Optuna (T22)
+
+Optuna searches the Keras settings on **validation only** (the test split is never loaded). The
+objective is the **validation AUC-PR**, which does not depend on the threshold; each trial then gets its
+own threshold on validation (`choose_threshold`, precision floor 0.15), like every other run.
+
+```bash
+# from back/, MLFLOW_TRACKING_URI set; Optuna is in the `train` dependency group, not in the API image
+uv run --group train python -m ictus.tune                        # 30 trials, 30 minutes at most
+uv run --group train python -m ictus.tune --trials 5 --timeout 300   # a short try
+```
+
+**Search space** (also stored as the `search_space` param of the parent run):
+
+| Setting | Range |
+|---|---|
+| `units` | (32, 16), (64, 32) or (128, 64) |
+| `dropout` | 0.0 to 0.5 |
+| `l2` | 1e-5 to 1e-2 (log scale) |
+| `learning_rate` | 1e-4 to 1e-2 (log scale) |
+| `class_weight` | yes or no (kept although it hurt in T19, so the search confirms or rejects it) |
+| `batch_size` | fixed at 64 |
+
+**Budget and pruning.** 30 trials, 30 minutes at most, `TPESampler(seed=42)`, `MedianPruner`
+(5 start-up trials, 5 warm-up epochs). A small Keras callback reports the validation AUC-PR after each
+epoch and stops a trial that is clearly below the median.
+
+**MLflow.** One parent run `keras-optuna` carries the best trial's `val_*` metrics (same names as every run,
+including `train_val_gap`), its model package, the search space, the trial counts and the time used, so the
+comparison can rank it like the other runs. Each trial is a child run (tag `optuna_state`): a finished trial has the
+same metrics and a package; a pruned trial only has `pruned_at_epoch` and `last_auc_pr`, and has no `val_*`
+metric, so it can never be ranked. The parent also has a `trials.csv` artifact.
+
+**What happened** (logged run: 30 trials in 921 s, 17 finished, 13 pruned, best trial #3):
+
+| Run | Threshold | Recall | Precision | AUC-PR | Train - validation recall |
+|---|---|---|---|---|---|
+| `keras-dropout-l2` (untuned) | 0.07 | 0.76 | 0.160 | 0.244 | 0.099 (alarm) |
+| `keras-optuna` (best trial) | 0.06 | 0.76 | 0.156 | 0.247 | 0.112 (alarm) |
+
+Best settings: units (64, 32), dropout 0.26, L2 6e-4, learning rate 1.2e-4, no class weight.
+
+- **Tuning did not help in any way that can be told apart from noise.** AUC-PR is +0.003, recall is the same
+  (38 of 50 strokes), precision is 0.004 lower and the train-validation gap is *larger* (0.112 against 0.099).
+  One patient moves recall by 2 points, so none of these differences is meaningful.
+- **The search found a plateau, not a better region.** The 17 finished trials have a validation AUC-PR
+  between 0.194 and 0.247, and the untuned model (0.244) is inside that range. Ten of the 17 are
+  within 0.02 of the best.
+- **Class weight stays rejected for ranking.** 15 of the 17 finished trials used it and none beat the best
+  trial without it (0.247); the best with it is 0.244 (trial #28). Only two finished trials had no class
+  weight, so this is a weak confirmation, not a proof. A weighted trial ends with a threshold between 0.4 and 0.63,
+  an unweighted one 0.06 to 0.07.
+- **The best of 17 is optimistic.** Picking the maximum on validation also picks some of its noise (50
+  strokes), so the 0.247 is probably a little too high, which makes the "no gain" conclusion stronger.
+- **The gap alarm is reported, not tuned away.** Both runs above have a train-validation gap over 0.05, and
+  the search did not use the gap, to avoid tuning against it. It is for the selection rule (T21) to decide how
+  a flagged gap is treated.
+- Validation is used three times here: early stopping, the pruning and the choice of the best trial. The
+  test split is still untouched; T23 looks at it once.
+
 ## Workflow
 
 `main` (stable) <- `dev` (integration) <- feature branches (`feat/...`, `docs/...`). Pull requests target
