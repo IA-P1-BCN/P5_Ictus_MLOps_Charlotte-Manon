@@ -122,6 +122,18 @@ def test_class_weight_makes_the_network_predict_higher_probabilities(data):
     assert p_weighted.mean() > p_plain.mean()
 
 
+def test_fit_keras_runs_the_callbacks_it_is_given(data):
+    class CountEpochs(keras.callbacks.Callback):
+        epochs = 0
+
+        def on_epoch_end(self, epoch, logs=None):
+            self.epochs += 1
+
+    counter = CountEpochs()
+    _, history = fit_keras(*data, KerasConfig(units=(4,), epochs=3), callbacks=[counter])
+    assert counter.epochs == len(history.history["loss"])
+
+
 def test_history_tracks_auc_pr_per_epoch_for_train_and_validation(data):
     """T15: a threshold-free curve to plot (recall at 0.5 is 0 on both splits)."""
     X_train, y_train, X_val, y_val = data
