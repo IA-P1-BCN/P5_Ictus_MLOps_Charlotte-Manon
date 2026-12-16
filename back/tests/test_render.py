@@ -32,6 +32,12 @@ def test_the_exported_model_is_a_sklearn_package_with_its_run_id():
     assert run_id == "7c44c1829392420fb2c777d9b7c5a287"
 
 
+def test_the_exported_model_holds_only_what_loading_needs():
+    files = {p.name for p in (ROOT / "back" / "serving_model").iterdir()}
+
+    assert files == {"MLmodel", "artifacts", "python_model.pkl"}
+
+
 def test_render_yaml_declares_both_services_and_writes_no_secret():
     blueprint = yaml.safe_load((ROOT / "render.yaml").read_text())
 
