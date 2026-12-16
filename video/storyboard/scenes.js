@@ -144,24 +144,22 @@ FRAMES[7] = () => {
   SUB('El bosque memoriza; Optuna no mejora más allá del ruido.');
 };
 
-// 8 · Cap. 8 — MLflow screenshot as a pale panel; a figure points at it; ink bracket (not accent)
+// 8 · Cap. 8 — MLflow: the real screenshot IS the set (full frame); the narrator walks on it and points with his arm.
+// Screenshot 3840x2160 drawn at 0.5 → 1920x1080 (screen = screenshot px / 2). He walks in the empty white below the table,
+// so he never covers a number, and points up at the column the voice names.
 let _ml = null; const ML = () => { if (!_ml) { _ml = new Image(); _ml.src = 'assets/mlflow/01_runs_list.png'; } return _ml; };
 FRAMES[8] = () => {
-  LAB('OCTAVA DECISIÓN  ·  TODO QUEDA REGISTRADO', 124, 132);
-  text('MLflow: mismas métricas, mismos nombres.', 116, 232, { size: 72, w: 600, track: -1.5 });
-  const k = .70, px = 480, py = 330, sy = 298, sh = 582, ph = sh * k;
-  const A = { sx: 476, sw: 1030 }, B = { sx: 2640, sw: 832 }, gap = 34;
-  const dwA = A.sw * k, dwB = B.sw * k, W2 = dwA + gap + dwB;
-  g.fillStyle = C.tint; g.fillRect(px - 14, py - 14, W2 + 28, ph + 28);
-  g.drawImage(ML(), A.sx, sy, A.sw, sh, px, py, dwA, ph);
-  g.drawImage(ML(), B.sx, sy, B.sw, sh, px + dwA + gap, py, dwB, ph);
-  text('⋯', px + dwA + gap / 2, py + ph / 2 + 10, { size: 30, w: 600, col: C.mute, align: 'center' });   // visible cut: columns in between are empty
-  const cxv = px + dwA + gap + (3255 - B.sx) * k;                                   // the val_recall column
-  g.save(); g.strokeStyle = C.ink; g.lineWidth = 5; g.lineJoin = 'round'; g.strokeRect(cxv, py + 6, 150 * k, ph - 12); g.restore();
-  // the narrator walks up and points
-  figure({ x: 250, gy: 900, S: 380 }, stand(6, { ra: 1.9, rb: .45, head: .08, lean: .04, la: -.62, lb: .3 }));
-  text('val_recall', cxv - 30, py + ph + 70, { size: 30, w: 600 });
-  SUB('Cada run guarda las mismas métricas… y su paquete: modelo, preproceso y configuración.');
+  g.drawImage(ML(), 0, 0, W, H);
+  g.fillStyle = C.paper; g.globalAlpha = .18; g.fillRect(0, 0, W, H); g.globalAlpha = 1;   // a little paper over the screen, so it sits in the style
+  const gy = 880, fx = 1560, S = 360;
+  g.save(); g.strokeStyle = C.tint; g.lineWidth = LW; g.lineCap = 'round'; g.beginPath(); g.moveTo(330, gy + 22); g.lineTo(1880, gy + 22); g.stroke(); g.restore();
+  // where he came from: footsteps along his ground (mute, dashed), left to right
+  g.save(); g.strokeStyle = C.mute; g.lineWidth = GUIDE; g.setLineDash([14, 14]); g.beginPath(); g.moveTo(520, gy + 22); g.lineTo(fx - 110, gy + 22); g.stroke(); g.restore();
+  arrowHead(fx - 110, gy + 22, 0, 18, C.mute, GUIDE);
+  // ink bracket round the four metric columns named by the voice (ink, never accent: accent only means "patient who had a stroke")
+  g.save(); g.strokeStyle = C.ink; g.lineWidth = 5; g.lineJoin = 'round'; g.strokeRect(1332, 148, 376, 296); g.restore();
+  figure({ x: fx, gy, S }, stand(6, { ra: 2.6, rb: .04, la: -.5, lb: .25, head: -.14, lean: -.03 }));   // arm up and right, at the bracket
+  SUB('Aquí veis las mismas métricas, con los mismos nombres, en cada run.');
 };
 
 // 9 · Cap. 10 — the chain: one preprocessing path from the data to the app

@@ -18,3 +18,6 @@ mlflow.db
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# Rendered video, voice and temp files (lemo-opuscar output)
+video/out/
