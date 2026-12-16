@@ -11,4 +11,5 @@ def database_url() -> str:
             "DATABASE_URL is not set. Copy .env.example to .env and run through docker compose, "
             "or export DATABASE_URL (e.g. postgresql+psycopg://user:password@host:5432/dbname)."
         )
-    return url
+    # Render gives "postgresql://", which SQLAlchemy reads as psycopg2: not installed here.
+    return url.replace("postgresql://", "postgresql+psycopg://", 1)

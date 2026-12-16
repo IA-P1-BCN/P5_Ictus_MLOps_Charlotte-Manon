@@ -1,0 +1,44 @@
+flavors:
+  python_function:
+    artifacts:
+      config:
+        path: artifacts/config.json
+        uri: /var/folders/vt/hnpmfdxj2cq5j3cltvj2n1p80000gn/T/tmp2ualg8a1/config.json
+      model:
+        path: artifacts/model.joblib
+        uri: /var/folders/vt/hnpmfdxj2cq5j3cltvj2n1p80000gn/T/tmp2ualg8a1/model.joblib
+      preprocessor:
+        path: artifacts/preprocessor.joblib
+        uri: /var/folders/vt/hnpmfdxj2cq5j3cltvj2n1p80000gn/T/tmp2ualg8a1/preprocessor.joblib
+    cloudpickle_version: 3.1.3
+    code: null
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.pyfunc.model
+    python_model: python_model.pkl
+    python_version: 3.12.16
+    streamable: false
+is_signature_from_type_hint: false
+metadata:
+  model_version: logreg
+  threshold: 0.54
+mlflow_version: 3.18.1
+model_id: null
+model_size_bytes: 6532
+model_uuid: f6abd6ea9b3c4650856880a264e36061
+prompts: null
+signature:
+  inputs: '[{"type": "double", "name": "age", "required": true}, {"type": "double",
+    "name": "avg_glucose_level", "required": true}, {"type": "double", "name": "bmi",
+    "required": true}, {"type": "long", "name": "hypertension", "required": true},
+    {"type": "long", "name": "heart_disease", "required": true}, {"type": "string",
+    "name": "gender", "required": true}, {"type": "string", "name": "ever_married",
+    "required": true}, {"type": "string", "name": "work_type", "required": true},
+    {"type": "string", "name": "Residence_type", "required": true}, {"type": "string",
+    "name": "smoking_status", "required": true}]'
+  outputs: null
+  params: null
+type_hint_from_example: false
+utc_time_created: '2026-12-15 11:04:48.134840'
+run_id: 7c44c1829392420fb2c777d9b7c5a287
