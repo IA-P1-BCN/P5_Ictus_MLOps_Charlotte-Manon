@@ -31,7 +31,8 @@ def recall_interval(found: int, positives: int) -> tuple[float, float]:
 
 def evaluate_once(run_id: str, test: pd.DataFrame, out_dir: Path = REPORTS_DIR) -> dict[str, float]:
     """Predict the test rows with the run's package, save the matrix, the report and the metrics."""
-    import matplotlib  # noqa: F401  fail before the test is scored, not after
+    # Imported only to fail on a missing matplotlib before the test is scored, not after.
+    import matplotlib  # noqa: F401
 
     run = mlflow.get_run(run_id)
     if any(name in run.data.metrics for name in FINAL_METRIC_NAMES):
@@ -48,9 +49,11 @@ def evaluate_once(run_id: str, test: pd.DataFrame, out_dir: Path = REPORTS_DIR) 
         out_dir / "figures" / "test_confusion_matrix.png",
         "Test set",
     )
-    metrics = log_final_test_metrics(run_id, y_true, probability)
-    (out_dir / "final_test.md").write_text(_report(run_id, threshold, metrics, matrix))
-    return metrics
+
+    def write_report(metrics):
+        (out_dir / "final_test.md").write_text(_report(run_id, threshold, metrics, matrix))
+
+    return log_final_test_metrics(run_id, y_true, probability, before_log=write_report)
 
 
 def _report(run_id, threshold, metrics, matrix) -> str:

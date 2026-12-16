@@ -62,3 +62,12 @@ def test_the_recall_interval_is_wide_on_few_positives():
     low, high = final_test.recall_interval(found=40, positives=50)
 
     assert (round(low, 2), round(high, 2)) == (0.67, 0.89)
+
+
+def test_a_failed_report_leaves_the_run_open_for_a_retry(run_id, tmp_path):
+    (tmp_path / "out" / "final_test.md").mkdir(parents=True)  # makes the write fail
+
+    with pytest.raises(OSError):
+        evaluate(run_id, tmp_path)
+
+    assert not set(tracking.FINAL_METRIC_NAMES) & set(mlflow.get_run(run_id).data.metrics)
