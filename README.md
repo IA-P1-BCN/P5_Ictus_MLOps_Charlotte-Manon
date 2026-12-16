@@ -211,6 +211,8 @@ gets **its own threshold chosen on validation** (rule of the previous section, p
 logged to the `ictus` experiment with the shared `val_*` metrics and its model package. The test split is
 not read.
 
+**Reference environment: the Docker container (Linux).** The same code, data and seed do not give identical Random Forest numbers on every machine (precision 0.157 and AUC-PR 0.216 on macOS, 0.158 and 0.207 in the container; the logistic regression is identical). Every table in this README uses the container's numbers.
+
 ```bash
 # from back/, with MLFLOW_TRACKING_URI set (from the host: http://localhost:5001)
 uv run python -m ictus.models.runs          # prints the validation table only
@@ -283,6 +285,25 @@ All five runs, validation (50 strokes), seed 42, sorted by AUC-PR. A gap above 0
 - Early stopping watches the validation loss, so validation is also used to stop the training, not only to
   choose the threshold. The test split stays untouched.
 
+### Training curves and the train-validation gap (T15)
+
+`uv run python -m ictus.models.keras_runs --figure` writes `reports/figures/keras_training_curves.png` (only on request, the PNG is tracked): loss and
+AUC-PR per epoch, train (solid) against validation (dashed), one column per Keras run. AUC-PR is plotted
+instead of recall because recall at the default 0.5 is 0 on both splits; the recall gap in the table above
+is measured at each run's own validation threshold.
+
+![Keras training curves](reports/figures/keras_training_curves.png)
+
+- **`keras-base`** (gap 0.072, alarm): the losses stay close, but train AUC-PR keeps rising while the
+  validation one flattens after about 10 epochs. It starts to memorise the train set; early stopping fires at epoch 16.
+- **`keras-class-weight`** (gap 0.533, alarm): the clearest case. Train AUC-PR climbs to 0.58 while the
+  validation one *falls* from 0.23 to 0.16. The weighted loss keeps pushing the network to fit the few
+  train strokes, which does not carry over to validation.
+- **`keras-dropout-l2`** (gap 0.099, alarm): the validation curves are the flattest and the best (AUC-PR 0.24),
+  but train AUC-PR is noisy and higher (dropout is on while training). The gap is reduced, not closed.
+- All three gaps are above 5 points and stay flagged; none is tuned away. Validation has only 50 strokes,
+  so recall differences of a few points are noise. Tuning (T22) and the selection rule (T21) decide what to do with them.
+
 ## Comparison table: baselines against Keras (T16)
 
 One table, generated from the MLflow runs (never typed by hand): the five validation runs, the same `val_*`
@@ -311,24 +332,6 @@ uv run python -m ictus.models.comparison --write   # also writes reports/model_c
   are within the noise of 50 validation strokes (one patient is 2 recall points).
 - Only the logistic regression stays under the 0.05 train-validation gap; the other four are flagged.
 - The choice of the final model is the selection rule of T21, not this table.
-### Training curves and the train-validation gap (T15)
-
-`uv run python -m ictus.models.keras_runs --figure` writes `reports/figures/keras_training_curves.png` (only on request, the PNG is tracked): loss and
-AUC-PR per epoch, train (solid) against validation (dashed), one column per Keras run. AUC-PR is plotted
-instead of recall because recall at the default 0.5 is 0 on both splits; the recall gap in the table above
-is measured at each run's own validation threshold.
-
-![Keras training curves](reports/figures/keras_training_curves.png)
-
-- **`keras-base`** (gap 0.072, alarm): the losses stay close, but train AUC-PR keeps rising while the
-  validation one flattens after about 10 epochs. It starts to memorise the train set; early stopping fires at epoch 16.
-- **`keras-class-weight`** (gap 0.533, alarm): the clearest case. Train AUC-PR climbs to 0.58 while the
-  validation one *falls* from 0.23 to 0.16. The weighted loss keeps pushing the network to fit the few
-  train strokes, which does not carry over to validation.
-- **`keras-dropout-l2`** (gap 0.099, alarm): the validation curves are the flattest and the best (AUC-PR 0.24),
-  but train AUC-PR is noisy and higher (dropout is on while training). The gap is reduced, not closed.
-- All three gaps are above 5 points and stay flagged; none is tuned away. Validation has only 50 strokes,
-  so recall differences of a few points are noise. Tuning (T22) and the selection rule (T21) decide what to do with them.
 
 ## Workflow
 
