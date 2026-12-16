@@ -42,12 +42,11 @@ cd P5_Ictus_MLOps_Charlotte-Manon/back
 uv sync                 # creates .venv from uv.lock, same versions for everyone
 cp ../.env.example ../.env   # then adjust the values
 uv run pre-commit install    # once per clone: runs nbstripout + ruff before every commit
-uv run pre-commit install --hook-type pre-push   # once per clone: runs pytest before every push
 ```
 
-The git hooks live in `.git/hooks/`, which Git does not share, so **every teammate runs both
-`pre-commit install` commands once in their own clone**. Tests run on push, not on commit, so a
-red TDD commit is still possible. CI re-checks ruff and the tests on every PR anyway.
+The git hooks live in `.git/hooks/`, which Git does not share, so **every teammate runs
+`pre-commit install` once in their own clone**. Tests do not run locally on push (too slow): CI runs ruff
+and the tests on every PR.
 
 `uv.lock` is the only list of pinned versions (there is no `requirements.txt`). Add a library with
 `uv add <name>` (`uv add --dev <name>` for tools, `uv add --group train <name>` for training-only libraries such as Optuna; install them with `uv sync --group train`) and commit both `pyproject.toml` and `uv.lock`.
@@ -283,6 +282,25 @@ All five runs, validation (50 strokes), seed 42, sorted by AUC-PR. A gap above 0
   (T22) and the selection rule, including how a flagged gap is treated (T21), decide.
 - Early stopping watches the validation loss, so validation is also used to stop the training, not only to
   choose the threshold. The test split stays untouched.
+
+### Training curves and the train-validation gap (T15)
+
+`uv run python -m ictus.models.keras_runs --figure` writes `reports/figures/keras_training_curves.png` (only on request, the PNG is tracked): loss and
+AUC-PR per epoch, train (solid) against validation (dashed), one column per Keras run. AUC-PR is plotted
+instead of recall because recall at the default 0.5 is 0 on both splits; the recall gap in the table above
+is measured at each run's own validation threshold.
+
+![Keras training curves](reports/figures/keras_training_curves.png)
+
+- **`keras-base`** (gap 0.072, alarm): the losses stay close, but train AUC-PR keeps rising while the
+  validation one flattens after about 10 epochs. It starts to memorise the train set; early stopping fires at epoch 16.
+- **`keras-class-weight`** (gap 0.533, alarm): the clearest case. Train AUC-PR climbs to 0.58 while the
+  validation one *falls* from 0.23 to 0.16. The weighted loss keeps pushing the network to fit the few
+  train strokes, which does not carry over to validation.
+- **`keras-dropout-l2`** (gap 0.099, alarm): the validation curves are the flattest and the best (AUC-PR 0.24),
+  but train AUC-PR is noisy and higher (dropout is on while training). The gap is reduced, not closed.
+- All three gaps are above 5 points and stay flagged; none is tuned away. Validation has only 50 strokes,
+  so recall differences of a few points are noise. Tuning (T22) and the selection rule (T21) decide what to do with them.
 
 ## Tuning the Keras network with Optuna (T22)
 

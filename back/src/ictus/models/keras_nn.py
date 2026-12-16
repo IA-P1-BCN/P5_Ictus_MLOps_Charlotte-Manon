@@ -57,6 +57,8 @@ def build_model(n_features: int, config: KerasConfig) -> keras.Sequential:
     model.compile(
         optimizer=keras.optimizers.Adam(learning_rate=config.learning_rate),
         loss="binary_crossentropy",
+        # Threshold-free, so it can be plotted per epoch (recall at 0.5 is 0 on both splits).
+        metrics=[keras.metrics.AUC(curve="PR", name="auc_pr")],
     )
     return model
 

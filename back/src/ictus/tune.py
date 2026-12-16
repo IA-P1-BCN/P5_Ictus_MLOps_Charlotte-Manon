@@ -137,7 +137,7 @@ def tune(
         config = suggest_config(trial, base)
         pruning = PruneOnAucPr(trial, X_val, y_val)
         try:
-            model, _ = fit_keras(X_train, y_train, X_val, y_val, config, callbacks=[pruning])
+            model, history = fit_keras(X_train, y_train, X_val, y_val, config, callbacks=[pruning])
         except optuna.TrialPruned:
             _log_unfinished_trial(
                 trial.number,
@@ -155,7 +155,9 @@ def tune(
         if threshold is None:
             _log_unfinished_trial(trial.number, config, "no_threshold", {"last_auc_pr": auc_pr})
             return auc_pr  # counts for the search, but there is no model to rank
-        fitted = KerasFitted(config, preprocessor, model, p_train, p_val, threshold)
+        fitted = KerasFitted(
+            config, preprocessor, model, p_train, p_val, threshold, history.history
+        )
         with tempfile.TemporaryDirectory() as tmp:
             package = save_package(
                 preprocessor, model, threshold, f"trial-{trial.number}", Path(tmp) / "pkg"

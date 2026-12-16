@@ -67,7 +67,8 @@ def test_early_stopping_stops_and_keeps_the_best_weights(data):
     val_loss = history.history["val_loss"]
     assert len(val_loss) < config.epochs  # stopped before the epoch budget
     # The weights kept are those of the best validation epoch, not those of the last one.
-    assert float(model.evaluate(X_val, y_val, verbose=0)) == pytest.approx(min(val_loss), rel=1e-3)
+    kept = model.evaluate(X_val, y_val, verbose=0, return_dict=True)["loss"]
+    assert kept == pytest.approx(min(val_loss), rel=1e-3)
 
 
 def test_saved_keras_file_reloads_with_the_same_predictions(data, tmp_path):
@@ -131,3 +132,11 @@ def test_fit_keras_runs_the_callbacks_it_is_given(data):
     counter = CountEpochs()
     _, history = fit_keras(*data, KerasConfig(units=(4,), epochs=3), callbacks=[counter])
     assert counter.epochs == len(history.history["loss"])
+
+
+def test_history_tracks_auc_pr_per_epoch_for_train_and_validation(data):
+    """T15: a threshold-free curve to plot (recall at 0.5 is 0 on both splits)."""
+    X_train, y_train, X_val, y_val = data
+    _, history = fit_keras(X_train, y_train, X_val, y_val, KerasConfig(units=(8,), epochs=3))
+
+    assert {"loss", "val_loss", "auc_pr", "val_auc_pr"} <= set(history.history)
