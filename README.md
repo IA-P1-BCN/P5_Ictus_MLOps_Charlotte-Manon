@@ -211,7 +211,6 @@ gets **its own threshold chosen on validation** (rule of the previous section, p
 logged to the `ictus` experiment with the shared `val_*` metrics and its model package. The test split is
 not read.
 
-**Reference environment: the Docker container (Linux).** The same code, data and seed do not give identical Random Forest numbers on every machine (precision 0.157 and AUC-PR 0.216 on macOS, 0.158 and 0.207 in the container; the logistic regression is identical). Every table in this README uses the container's numbers.
 
 ```bash
 # from back/, with MLFLOW_TRACKING_URI set (from the host: http://localhost:5001)
