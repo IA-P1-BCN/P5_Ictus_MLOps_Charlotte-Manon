@@ -3,6 +3,7 @@
 import mlflow
 import pytest
 
+from ictus.evaluate import save_training_curves
 from ictus.models.keras_nn import KerasConfig
 from ictus.models.keras_runs import VARIANTS, fit_all, log_variants, run
 from ictus.models.runs import ALREADY_LOGGED, LOGGED, NO_THRESHOLD
@@ -118,3 +119,16 @@ def test_log_without_a_tracking_server_is_refused_before_any_work(tmp_path, monk
 
     with pytest.raises(SystemExit, match="MLFLOW_TRACKING_URI"):
         run(split_dir=tmp_path, log=True)  # no split there: it must stop before reading
+
+
+def test_each_fitted_variant_keeps_its_training_history(fitted):
+    for result in fitted.values():
+        assert {"loss", "val_loss", "auc_pr", "val_auc_pr"} <= set(result.history)
+
+
+def test_training_curves_figure_is_written(fitted, tmp_path):
+    path = tmp_path / "figures" / "curves.png"
+
+    save_training_curves({name: r.history for name, r in fitted.items()}, path)
+
+    assert path.stat().st_size > 0

@@ -3,12 +3,17 @@
 The tests build a small package in a temporary folder: no registry and no chosen model needed.
 """
 
+import logging
+
 import mlflow
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session
 
-from api.main import app
+from api.db.models import Base, Prediction
+from api.main import app, get_engine, session_factory
 from api.schemas import PatientInput
 from ictus.models.baseline import build_baseline
 from ictus.packaging import save_package
@@ -231,3 +236,97 @@ def test_cors_allows_listed_origin_only(client):
     assert ok.headers.get("access-control-allow-origin") == "http://localhost:8501"
     other = client.options("/predict", headers={**headers, "Origin": "http://evil.example"})
     assert "access-control-allow-origin" not in other.headers
+
+
+# --- T32: every valid /predict call is stored ---------------------------------------------------
+
+
+@pytest.fixture
+def db(tmp_path):
+    """An empty SQLite file (not in memory: TestClient uses threads) in place of Postgres."""
+    engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}")
+    Base.metadata.create_all(engine)
+    app.dependency_overrides[session_factory] = lambda: lambda: Session(engine)
+    yield engine
+    app.dependency_overrides.pop(session_factory)
+
+
+def stored_rows(engine):
+    with Session(engine) as session:
+        return session.scalars(select(Prediction)).all()
+
+
+def test_a_valid_call_stores_the_patient_and_the_answer(client, db):
+    answer = client.post("/predict", json=VALID_PATIENT).json()
+
+    (row,) = stored_rows(db)
+    assert row.age == VALID_PATIENT["age"]
+    assert row.smoking_status == VALID_PATIENT["smoking_status"]
+    assert row.probability == answer["probability"]
+    assert row.label == answer["label"]
+    assert row.threshold == answer["threshold"]
+    assert row.model_version == answer["model_version"]
+
+
+def test_an_unknown_bmi_is_stored_as_null(client, db):
+    client.post("/predict", json={**VALID_PATIENT, "bmi": None})
+
+    assert stored_rows(db)[0].bmi is None
+
+
+def test_an_invalid_call_stores_nothing(client, db):
+    assert client.post("/predict", json={**VALID_PATIENT, "age": -1}).status_code == 422
+
+    assert stored_rows(db) == []
+
+
+def test_no_model_stores_nothing(client_without_model, db):
+    assert client_without_model.post("/predict", json=VALID_PATIENT).status_code == 503
+
+    assert stored_rows(db) == []
+
+
+def test_a_database_failure_is_logged_and_the_prediction_is_still_returned(
+    client, tmp_path, caplog
+):
+    empty = create_engine(f"sqlite:///{tmp_path / 'no_table.db'}")  # the table does not exist
+    app.dependency_overrides[session_factory] = lambda: lambda: Session(empty)
+    try:
+        with caplog.at_level(logging.ERROR):
+            r = client.post("/predict", json=VALID_PATIENT)
+    finally:
+        app.dependency_overrides.pop(session_factory)
+
+    assert r.status_code == 200
+    assert "probability" in r.json()
+    assert "Could not store the prediction" in caplog.text
+
+
+def test_a_missing_database_url_is_logged_and_the_prediction_is_still_returned(
+    client, monkeypatch, caplog
+):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    get_engine.cache_clear()  # cached: an engine built by an earlier test would hide this path
+
+    with caplog.at_level(logging.ERROR):
+        r = client.post("/predict", json=VALID_PATIENT)
+
+    get_engine.cache_clear()
+    assert r.status_code == 200
+    assert "Could not store the prediction" in caplog.text
+
+
+def test_the_engine_has_a_connect_timeout_and_checks_pooled_connections(monkeypatch):
+    """A stalled or restarted Postgres must not hang /predict nor fail the first save after it."""
+    seen = {}
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@db/x")
+    monkeypatch.setattr(
+        "api.main.create_engine", lambda url, **kwargs: seen.update(kwargs) or object()
+    )
+    get_engine.cache_clear()
+
+    get_engine()
+    get_engine.cache_clear()
+
+    assert seen["pool_pre_ping"] is True
+    assert seen["connect_args"]["connect_timeout"] <= 5
