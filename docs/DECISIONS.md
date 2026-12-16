@@ -201,5 +201,5 @@ Rules: every PR reviewed by the other; each of us must be able to explain **ever
 - [x] Sections 2-3 amended (nbstripout + HTML export, `uv`, no `requirements.txt`, Python 3.12).
 - [x] Split 60/20/20, seed 42 (§4) with the amendments of §4b.
 - [x] Repo structure (§9) confirmed.
-- [ ] Still to confirm: Kanban (§1) and CI check names, selection rule floor (precision >= 0.15, to revisit after the first results), work split (§12), milestone dates (§13).
+- [ ] Still to confirm: Kanban (§1) and CI check names, work split (§12), milestone dates (§13).
 - EDA branch: `docs/eda-first-review` (notebook `notebooks/01_eda.ipynb`). Nothing else of the EDA is committed on `main`.

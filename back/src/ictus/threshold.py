@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-PRECISION_FLOOR = 0.15  # provisional: a team choice, to revisit after the first results
+PRECISION_FLOOR = 0.15  # a team choice, confirmed on the first results (docs/DECISIONS.md, T21)
 THRESHOLDS = np.round(np.arange(0.01, 1.00, 0.01), 2)  # 0.01 ... 0.99
 
 

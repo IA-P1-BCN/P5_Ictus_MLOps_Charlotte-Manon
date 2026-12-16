@@ -421,9 +421,11 @@ decides, with no tie. It is also the only candidate without a train-validation a
 
 - **The margin is small and the README says so.** 0.80 against 0.76 is 40 against 38 of the 50 validation
   strokes: two patients, so no model is clearly better on recall (AUC-ROC is 0.850 for the logistic
-  regression and 0.851 for `keras-base`). The rule was written before the runs existed and was not adjusted
-  to the result. What separates the logistic regression is the gap (0.032 against 0.07 to 0.24) and its
-  simplicity, which the rule itself does not weigh.
+  regression and 0.851 for `keras-base`). The recall rule, the 0.15 floor and the AUC-PR tie-break date
+  from 2026-12-09 (`docs/DECISIONS.md`), before the runs; the clause on the train-validation gap and the
+  `keras-optuna` candidate were written in this section, after seeing the results. The winner would be the
+  same if the flagged models were excluded. What separates the logistic regression is the gap (0.032
+  against 0.07 to 0.53) and its simplicity, which the rule itself does not weigh.
 - **Tuning did not change the choice.** The Optuna run does not beat the logistic regression on recall (see the
   T22 section); it was ranked with the others, as the rule requires.
 - **The floor stays at 0.15** (confirmed on the first results, reason in `docs/DECISIONS.md` §5). Every run ends
