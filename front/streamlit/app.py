@@ -18,6 +18,16 @@ WORK_TYPES = {
     "children": "Child",
     "Never_worked": "Never worked",
 }
+# Allowed values, as api/schemas.py (a test compares both).
+CHOICES = {
+    "gender": ["Female", "Male", "non-binary"],
+    "hypertension": [0, 1],
+    "heart_disease": [0, 1],
+    "ever_married": ["Yes", "No"],
+    "work_type": list(WORK_TYPES),
+    "Residence_type": ["Urban", "Rural"],
+    "smoking_status": ["formerly smoked", "never smoked", "smokes", "Unknown"],
+}
 # field: (label, lowest, highest, whether the lowest value itself is allowed), as api/schemas.py
 NUMBERS = {
     "age": ("Age", 0.0, 120.0, True),
@@ -41,15 +51,22 @@ def number(key, placeholder):
     )
 
 
+def field_label(key):
+    return NUMBERS[key][0] if key in NUMBERS else key.replace("_", " ").capitalize()
+
+
 def problems(patient, bmi_unknown):
     """One message per empty or out-of-range field; the API stays the final check."""
     found = []
     for key, value in patient.items():
         if key == "bmi" and bmi_unknown:
+            # The checkbox cannot disable the input inside a form, so refuse the contradiction.
+            if value is not None:
+                found.append("BMI is filled in and 'BMI unknown' is ticked: keep only one.")
             continue
         if key not in NUMBERS:
             if value is None:
-                found.append(f"{key.replace('_', ' ').capitalize()} is missing.")
+                found.append(f"{field_label(key)} is missing.")
             continue
         label, low, high, low_allowed = NUMBERS[key]
         if value is None:
@@ -67,9 +84,8 @@ def error_message(response):
     if response.status_code == 422:
         try:
             details = response.json()["detail"]
-            return "Check these values: " + "; ".join(
-                f"{d['loc'][-1]}: {d['msg']}" for d in details
-            )
+            names = ", ".join(field_label(str(d["loc"][-1])) for d in details)
+            return f"Check these values: {names}."
         except (ValueError, KeyError, TypeError, IndexError):
             pass
     return "The API could not classify this profile. Please try again."
@@ -88,7 +104,7 @@ def classify(patient):
     try:
         result = response.json()
         probability, threshold = float(result["probability"]), float(result["threshold"])
-        level = "higher" if result["label"] == 1 else "lower"
+        level = {0: "lower", 1: "higher"}[result["label"]]
         version = result["model_version"]
     except (ValueError, KeyError, TypeError):
         st.error("The API could not classify this profile. Please try again.")
@@ -132,23 +148,19 @@ with st.form("patient", border=False):
         with one:
             age = number("age", "Years")
         with two:
-            gender = toggle("Gender", "gender", ["Female", "Male", "non-binary"])
+            gender = toggle("Gender", "gender", CHOICES["gender"])
         one, two = st.columns(2, gap="large")
         with one:
             work_type = choice(
-                "Work type", "work_type", list(WORK_TYPES), format_func=WORK_TYPES.get
+                "Work type", "work_type", CHOICES["work_type"], format_func=WORK_TYPES.get
             )
         with two:
-            residence = toggle("Residence type", "Residence_type", ["Urban", "Rural"])
+            residence = toggle("Residence type", "Residence_type", CHOICES["Residence_type"])
         one, two = st.columns(2, gap="large")
         with one:
-            ever_married = toggle("Ever married", "ever_married", ["Yes", "No"])
+            ever_married = toggle("Ever married", "ever_married", CHOICES["ever_married"])
         with two:
-            smoking_status = choice(
-                "Smoking status",
-                "smoking_status",
-                ["formerly smoked", "never smoked", "smokes", "Unknown"],
-            )
+            smoking_status = choice("Smoking status", "smoking_status", CHOICES["smoking_status"])
 
     with st.container(border=True, key="clinical_card"):
         st.markdown("#### Clinical data")
@@ -160,9 +172,13 @@ with st.form("patient", border=False):
             bmi_unknown = st.checkbox("BMI unknown", key="bmi_unknown")
         one, two = st.columns(2, gap="large")
         with one:
-            hypertension = toggle("Hypertension", "hypertension", [0, 1], format_func=YES_NO.get)
+            hypertension = toggle(
+                "Hypertension", "hypertension", CHOICES["hypertension"], format_func=YES_NO.get
+            )
         with two:
-            heart_disease = toggle("Heart disease", "heart_disease", [0, 1], format_func=YES_NO.get)
+            heart_disease = toggle(
+                "Heart disease", "heart_disease", CHOICES["heart_disease"], format_func=YES_NO.get
+            )
 
     submitted = st.form_submit_button("Classify profile", type="primary", width="stretch")
 

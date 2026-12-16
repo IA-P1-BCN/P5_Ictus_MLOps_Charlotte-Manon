@@ -1,6 +1,8 @@
 """T28: the form, run headless with Streamlit's AppTest; HTTP is faked, no API is needed."""
 
+import runpy
 from pathlib import Path
+from typing import get_args
 from unittest.mock import patch
 
 import httpx
@@ -101,7 +103,16 @@ def test_invalid_values_are_not_sent(values, named):
         ({"error": httpx.ConnectError("refused")}, "not reachable"),
         ({"error": httpx.ReadTimeout("slow")}, "not reachable"),
         ({"status": 503, "body": {"detail": "Model not available"}}, "No model"),
-        ({"status": 422, "body": {"detail": [{"loc": ["body", "age"], "msg": "bad"}]}}, "age: bad"),
+        (
+            {"status": 422, "body": {"detail": [{"loc": ["body", "age"], "msg": "bad"}]}},
+            "Check these values: Age.",
+        ),
+        (
+            {"status": 422, "body": {"detail": [{"loc": ["body", "Residence_type"], "msg": "x"}]}},
+            "Check these values: Residence type.",
+        ),
+        ({"body": {**OK, "label": "1"}}, "could not"),
+        ({"body": {**OK, "label": 2}}, "could not"),
         ({"status": 500, "body": {"detail": "Prediction failed"}}, "could not"),
         ({"body": {"unexpected": True}}, "could not"),
     ],
@@ -111,3 +122,27 @@ def test_api_failures_show_a_clear_message(kwargs, message):
     submit(at, **kwargs)
     assert message in texts(at.error)
     assert not at.metric
+
+
+def test_a_typed_bmi_is_never_silently_dropped():
+    at = fill(bmi=36.6, bmi_unknown=True)
+    post = submit(at)
+    post.assert_not_called()
+    assert "BMI unknown" in texts(at.error)
+
+
+def test_limits_and_choices_match_the_api_schema():
+    app = runpy.run_path(APP)
+    schema = runpy.run_path(str(Path(__file__).parents[3] / "back" / "api" / "schemas.py"))
+    fields = schema["PatientInput"].model_fields
+    assert set(app["NUMBERS"]) | set(app["CHOICES"]) == set(fields)
+    for name, (_, low, high, low_allowed) in app["NUMBERS"].items():
+        limits = {
+            k: getattr(m, k)
+            for m in fields[name].metadata
+            for k in ("ge", "gt", "le")
+            if hasattr(m, k)
+        }
+        assert limits == {"ge" if low_allowed else "gt": low, "le": high}, name
+    for name, values in app["CHOICES"].items():
+        assert set(values) == set(get_args(fields[name].annotation)), name
