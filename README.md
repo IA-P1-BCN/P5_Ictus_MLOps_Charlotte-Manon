@@ -415,6 +415,9 @@ The rule is coded in `ictus.models.selection` (`uv run python -m ictus.models.se
 | `random-forest-balanced` | `ca2fe6ec65634a168bfac030c4aebcd9` | 0.660 | 0.158 | 0.207 | 0.239 (alarm) | recall 0.14 lower |
 | `keras-class-weight` | `6a8122ccff9140b090717018a7178a02` | 0.460 | 0.154 | 0.164 | 0.533 (alarm) | recall 0.34 lower |
 
+The reference runs were logged from the Docker container (Python 3.12). Outside it, the Random Forest
+AUC-PR differs by about 0.01 (0.216 on macOS against 0.207 here).
+
 **Final model: the balanced logistic regression, run `7c44c1829392420fb2c777d9b7c5a287`**, threshold 0.54
 (the one stored in `back/models/threshold.json`). All six candidates meet the floor, so it is the recall that
 decides, with no tie. It is also the only candidate without a train-validation alarm.
