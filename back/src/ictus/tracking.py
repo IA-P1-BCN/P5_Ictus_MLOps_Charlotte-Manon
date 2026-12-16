@@ -167,10 +167,11 @@ def log_run(*, run_name, nested=False, package_dir, **logged) -> str:
         return run.info.run_id
 
 
-def log_final_test_metrics(run_id: str, y_test, p_test) -> dict[str, float]:
+def log_final_test_metrics(run_id: str, y_test, p_test, before_log=None) -> dict[str, float]:
     """The one place the test set is scored. Call it once, on the chosen model's run.
 
     The threshold is read from the run (chosen on validation), never passed in.
+    `before_log(metrics)` runs first: logged metrics block a rerun, so the report is written there.
     """
     client = mlflow.MlflowClient()
     data = client.get_run(run_id).data
@@ -182,6 +183,8 @@ def log_final_test_metrics(run_id: str, y_test, p_test) -> dict[str, float]:
     metrics = {k.replace("val_", "test_", 1): v for k, v in scored.items()}
     train_recall = data.metrics["train_val_gap"] + data.metrics["val_recall"]
     metrics["train_test_gap"] = float(train_recall - metrics["test_recall"])
+    if before_log:
+        before_log(metrics)
     for name, value in metrics.items():
         client.log_metric(run_id, name, value)
     return metrics
