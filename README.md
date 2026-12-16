@@ -12,11 +12,34 @@ Assignment: [`briefing.md`](briefing.md) (Spanish). Team decisions: [`docs/DECIS
 
 ## Status
 
-Work in progress. Done: EDA, preprocessing, baselines, Keras network, MLflow runs and model selection,
-final test evaluation, `/predict` with PostgreSQL persistence, Streamlit form, React front-end, Docker
-stack and Render deployment ([public app](https://ictus-app-663i.onrender.com)).
-To come: feature importance, performance report, clean-clone test and demo rehearsal. The plan is on the
+Done: repo and board, short EDA, preprocessing pipeline, baselines, Keras network, five-plus MLflow runs,
+the written selection rule, the single test evaluation, model package and registry, FastAPI `/predict`
+backed by the registered model, Streamlit form, PostgreSQL storage of every prediction, Docker stack.
+Deployed on Render ([public app](https://ictus-app-663i.onrender.com)). Still to come:
+feature importance, performance report, clean-clone test and demo rehearsal. The plan is on the
 [board](https://github.com/orgs/IA-P1-BCN/projects/78).
+
+## Contents
+
+1. [Quick start](#quick-start) · [Data](#data) · [Requirements](#requirements) · [Install](#install)
+2. [Train, choose and register the model](#train-choose-and-register-the-model) · [Run the whole stack with Docker](#run-the-whole-stack-with-docker) · [Use the app](#use-the-app) · [Deploy on Render](#deploy-on-render)
+3. [Report](#report) · [Limits and warnings](#limits-and-warnings) · [Choosing the final model](#choosing-the-final-model-t21)
+4. [Modelling rules](#modelling-rules) and the experiment write-ups (T11 to T22, T16)
+
+## Quick start
+
+From a fresh clone, with [uv](https://docs.astral.sh/uv/) and Docker installed, and the CSV in `data/`
+(see [Data](#data)):
+
+```bash
+cp .env.example .env                 # then set POSTGRES_PASSWORD (a password without @ : / %)
+docker compose up --build -d         # postgres, mlflow, api, streamlit
+cd back && uv sync                   # the training code runs on your machine
+# then: train, choose and register the model (next sections), and restart the api
+```
+
+Until a model is registered the API starts but has no model: `/health` says `model_loaded: false` and
+`/predict` answers 503. It never invents a prediction. The full path is described below, step by step.
 
 > **To redo once the Docker stack is ready.** The EDA notebook, the split and the tests were run on the
 > host Python (3.14), not in the 3.12 container. When the Docker stack is handed over, rerun everything
@@ -26,9 +49,21 @@ To come: feature importance, performance report, clean-clone test and demo rehea
 ## Data
 
 [Kaggle "Stroke Prediction Dataset"](https://www.kaggle.com/datasets/fedesoriano/stroke-prediction-dataset)
-(fedesoriano): 5,110 patients, about 5 % positive (249 strokes). Download
-`healthcare-dataset-stroke-data.csv` and put it in `data/` (the folder is git-ignored, never commit the CSV).
-`bmi` contains `N/A` text for 201 patients.
+(fedesoriano): 5,110 patients, about 5 % positive (249 strokes). `bmi` contains `N/A` text for 201 patients.
+
+The CSV is not in the repository (`data/` is git-ignored, never commit it). Get it in one of two ways:
+
+- **By hand:** sign in to Kaggle, open the dataset page above, click *Download* and unzip
+  `healthcare-dataset-stroke-data.csv`.
+- **With the Kaggle CLI** (needs a Kaggle API token in `~/.kaggle/kaggle.json`):
+
+  ```bash
+  mkdir -p data
+  kaggle datasets download -d fedesoriano/stroke-prediction-dataset -p data --unzip
+  ```
+
+Either way the file must end up at **`data/healthcare-dataset-stroke-data.csv`** (from the project root).
+If it is missing, the code stops with a message that gives this path and the dataset link.
 
 ## Requirements
 
@@ -63,6 +98,46 @@ uv run ruff format .           # fix formatting when the check fails
 uv run python -m ictus.split   # write the shared 60/20/20 split to data/splits/ (seed 42)
 ```
 
+## Train, choose and register the model
+
+The API serves a model that MLflow has registered, so a fresh clone first has to train and register it.
+It needs the CSV in `data/` and the MLflow server running (`docker compose up -d postgres mlflow` from
+the root is enough; the full stack is in the next section). Run everything from `back/`, with the
+tracking URI pointing at the server:
+
+```bash
+export MLFLOW_TRACKING_URI=http://localhost:5001       # PowerShell: $env:MLFLOW_TRACKING_URI="http://localhost:5001"
+
+uv run python -m ictus.split                           # 1. shared 60/20/20 split, seed 42 (data/splits/)
+uv run python -m ictus.models.runs --log               # 2. logistic regression + Random Forest runs
+uv run python -m ictus.models.keras_runs --log         # 3. the three Keras runs
+uv run --group train python -m ictus.tune              # 4. Optuna: run `keras-optuna` (about 15 minutes)
+uv run python -m ictus.models.selection                # 5. apply the written rule, print the winner's run id
+uv run python -m ictus.final_test                      # 6. score the winner on the test split, ONCE
+```
+
+- Steps 2 to 4 log to the `ictus` experiment with the same metric names and attach the model package to
+  each run. A run that already exists is not logged twice. Metrics can differ slightly from the tables
+  below (other machine, other library build), so read the winner from step 5, not from this README.
+- Step 5 prints the ranking and `Final model: <name> (run id <id>)`. The rule is
+  [described below](#choosing-the-final-model-t21).
+- Step 6 refuses a run that already has test metrics: the test set is looked at once. It writes
+  `reports/final_test.md` and `reports/figures/test_confusion_matrix.png`.
+- Optional extras: `ictus.models.cross_validation --log` (T12), `ictus.models.comparison --write`
+  (the T16 table), `ictus.models.bmi_comparison --log` (T39).
+
+**Register the winner**, with the run id printed in step 5 (this is the artefact the API loads, never a
+retrained copy):
+
+```bash
+uv run python -c "import mlflow; print(mlflow.register_model('runs:/<RUN_ID>/model_package', 'ictus').version)"
+```
+
+The first registration is version 1, which is what `MLFLOW_MODEL_URI=models:/ictus/1` in `.env.example`
+expects. If the version printed is another number, set `MLFLOW_MODEL_URI=models:/ictus/<version>` in `.env`.
+Then reload the API: `docker compose up -d api` (from the root), and check
+`curl http://localhost:8000/model-info` returns the run id you registered.
+
 ## Run the whole stack with Docker
 
 From the project root, after `cp .env.example .env` (set at least `POSTGRES_PASSWORD`):
@@ -75,8 +150,8 @@ docker compose down             # stop (data kept); add -v to also delete the da
 
 | Service | URL (localhost only) | Notes |
 |---|---|---|
-| Streamlit | http://localhost:8501 | patient form |
-| API | http://localhost:8000/docs | Swagger |
+| Streamlit | http://localhost:8501 | patient form, calls the API |
+| API | http://localhost:8000/docs | Swagger; `/health`, `/model-info`, `/predict` (answers 503 until a model is registered) |
 | MLflow | http://localhost:5001 | backed by Postgres, artifacts in the `mlflow_artifacts` volume. Port 5001 because macOS AirPlay uses 5000 |
 
 Postgres is not published on the host (reach it with `docker compose exec postgres psql -U ictus`).
@@ -85,6 +160,29 @@ It holds two databases: `ictus` (the app) and `mlflow`. The API and MLflow share
 machine, set `MLFLOW_TRACKING_URI=http://localhost:5001`. Use a password without `@`, `:`, `/` or `%`
 (it is put as is into a connection URL, for the API and for MLflow).
 The `api` container runs `alembic upgrade head` before it starts, so the `predictions` table is always there.
+`docker compose down -v` also deletes the MLflow runs and the registered model (they live in the
+volumes): after it, train and register again.
+
+## Use the app
+
+1. Open Streamlit at http://localhost:8501, fill the ten fields (leave BMI unknown if it is) and submit.
+   It shows the model probability, the decision threshold and the resulting label.
+2. Or call the API directly: Swagger at http://localhost:8000/docs (*Try it out*), or
+
+   ```bash
+   curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" -d '{
+     "gender": "Female", "age": 67, "hypertension": 0, "heart_disease": 1, "ever_married": "Yes",
+     "work_type": "Private", "Residence_type": "Urban", "avg_glucose_level": 228.69,
+     "bmi": null, "smoking_status": "formerly smoked"}'
+   ```
+
+3. Every call is stored in the `predictions` table (inputs and answer):
+
+   ```bash
+   docker compose exec postgres psql -U ictus -d ictus -c "SELECT count(*) FROM predictions;"
+   ```
+
+The field contract and the model package contract are in [`docs/tech.md`](docs/tech.md).
 
 ## Deploy on Render
 
@@ -150,12 +248,45 @@ openspec/                      # one spec change per board task
 data/                          # CSV, git-ignored
 ```
 
-Planned: `reports/`. Done: `back/alembic/` (PostgreSQL migrations) and `back/api/db/` (the `predictions` model).
+Also: `reports/` (rendered EDA, final test report, figures), `back/alembic/` (PostgreSQL migrations) and `back/api/db/` (the `predictions` model).
 
 ## Environment variables
 
 Listed with placeholder values in [`.env.example`](.env.example): PostgreSQL, MLflow tracking server,
 registered model URI, API URL and allowed origins. `.env` is git-ignored; never commit secrets.
+
+## Report
+
+- **Final result on the test set (looked at once):** [`reports/final_test.md`](reports/final_test.md).
+  The chosen model, the balanced logistic regression (run `7c44c1829392420fb2c777d9b7c5a287`, threshold
+  0.54), finds **36 of the 50 test strokes** (recall 0.720, 95 % interval 0.58 to 0.83) with a precision of
+  0.137 (226 false alarms), AUC-ROC 0.808 and a train-test recall gap of 0.112. The gap is above our 5 point
+  limit, it is flagged and explained in that file, not tuned away.
+- **How the model was chosen:** [Choosing the final model (T21)](#choosing-the-final-model-t21) and the
+  validation tables above it (T11 to T22). The comparison table is
+  [Comparison table: baselines against Keras (T16)](#comparison-table-baselines-against-keras-t16).
+- **Data exploration:** [`reports/eda.html`](reports/eda.html) (rendered from `notebooks/01_eda.ipynb`).
+- Figures: [`reports/figures/`](reports/figures/). Decisions and their reasons: [`docs/DECISIONS.md`](docs/DECISIONS.md).
+
+## Limits and warnings
+
+> **Never enter real patient data.** This is a school prototype trained on a public Kaggle table, not on
+> hospital F5's records. Every `/predict` call is saved in the database, so anything typed in is stored.
+> Use invented profiles only.
+
+- **Classification, not prediction of the future.** The dataset says whether a patient *had* a stroke, not
+  what happens next. The output means "this profile looks like the profiles of patients who had a stroke
+  in this dataset", never a proven risk. It is not a medical device and must not drive a clinical decision.
+- **Many false alarms.** At the chosen threshold about six alerts out of seven are false (precision
+  0.137 on test). Recall was favoured on purpose, because a missed stroke costs more than a false alarm.
+- **Small numbers.** Only 50 strokes in the test set: one patient moves recall by 2 points, and the 95 %
+  interval of the test recall runs from 0.58 to 0.83. No model was clearly better than another.
+- **Generalisation.** Recall dropped from 0.832 on train and 0.800 on validation to 0.720 on test
+  (gap above 5 points). Expect a similar loss on new patients, probably more on patients unlike the dataset.
+- **Dataset limits.** 5,110 patients, one source, about 5 % positive; `bmi` is missing for 201 patients
+  (they have a much higher stroke rate, so a `bmi_missing` flag is kept); the single `Other` gender row is
+  set aside (the app's "non-binary" option is scored from the other variables only). See [`docs/DECISIONS.md`](docs/DECISIONS.md).
+- **Prototype security.** No authentication; ports are published on `localhost` only.
 
 ## Modelling rules
 
