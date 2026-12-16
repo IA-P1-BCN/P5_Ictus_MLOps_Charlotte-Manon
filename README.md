@@ -14,9 +14,9 @@ Assignment: [`briefing.md`](briefing.md) (Spanish). Team decisions: [`docs/DECIS
 
 Done: repo and board, short EDA, preprocessing pipeline, baselines, Keras network, five-plus MLflow runs,
 the written selection rule, the single test evaluation, model package and registry, FastAPI `/predict`
-backed by the registered model, Streamlit form, PostgreSQL storage of every prediction, Docker stack.
+backed by the registered model, Streamlit form, PostgreSQL storage of every prediction, Docker stack, feature importance.
 Deployed on Render ([public app](https://ictus-app-663i.onrender.com)). Still to come:
-feature importance, performance report, clean-clone test and demo rehearsal. The plan is on the
+performance report, clean-clone test and demo rehearsal. The plan is on the
 [board](https://github.com/orgs/IA-P1-BCN/projects/78).
 
 ## Contents
@@ -207,14 +207,14 @@ No secret is written in the repository: Render fills `DATABASE_URL` from the dat
 
 **Check that it works:** `<API URL>/health` answers `"model_loaded": true`, then classify one made-up
 patient in the app. The app shows the result even if the row could not be saved, so also read the table:
-copy the **External Database URL** (`ictus-db` > **Connect** > **External**) and run, with the local stack
-up:
+take the host, user and database name from `ictus-db` > **Connect** > **External** and run, with the local
+stack up (`psql` asks for the password, so it stays out of the shell history and the process list):
 
 ```bash
-docker compose exec postgres psql "<external URL>" -x -c "SELECT * FROM predictions;"
+docker compose exec postgres psql "host=<host> user=<user> dbname=<database> sslmode=require" -x -c "SELECT * FROM predictions;"
 ```
 
-That URL holds the password: never commit it or show it on screen.
+Never commit the password or the database URL, and never show them on screen.
 
 **What runs there.** The API image (`back/Dockerfile.render`, 1.41 GB built locally) has no TensorFlow
 and carries the model of `models:/ictus/1` (`back/serving_model/`), the selected run
