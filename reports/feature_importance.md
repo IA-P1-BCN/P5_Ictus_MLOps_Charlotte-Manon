@@ -1,6 +1,6 @@
 # Feature importance (T24)
 
-Computed on the **validation** split, on run `d37b338ff6bf4956a290c47d5fc9d6a1`. The test split was not used.
+Computed on the **validation** split, on run `7c44c1829392420fb2c777d9b7c5a287`. The test split was not used.
 Each field is shuffled 30 times; the table gives the score lost (mean and std).
 
 | field | auc_pr_drop | recall_drop | auc_pr_drop_std | recall_drop_std |
@@ -46,9 +46,7 @@ Logistic regression coefficients (standardised inputs):
 
 ## Reading
 
-Written by hand under the generated tables; a re-run keeps it. The run id above is the balanced
-logistic regression on the local MLflow server, the equivalent of run `7c44c182` on the reference
-server (README, "Choosing the final model"). It is the same model, so the same ranking.
+Written by hand under the generated tables; a re-run keeps it.
 
 - **Age dominates.** Shuffling it costs 0.158 AUC-PR and about half the recall (0.52 points of the 0.80 on validation); its coefficient (2.04) is the largest. Nothing else comes close.
 - **`bmi` ranks second, but mostly through the missing value.** Shuffling `bmi` also moves the `bmi_missing` flag. The flag has the second largest coefficient (1.48), the `bmi` value itself only 0.15. So the model uses *whether the BMI was recorded* (19.9 % stroke rate when missing against 4.3 %, EDA) far more than the BMI. That is a feature of how the data was collected, not a clinical factor.
