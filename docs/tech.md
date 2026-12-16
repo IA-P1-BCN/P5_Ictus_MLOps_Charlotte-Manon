@@ -220,14 +220,3 @@ A 422 uses FastAPI's format; `loc` names the field:
   ]
 }
 ```
-
-### Not yet in the code
-
-`back/api/` is still the T26 skeleton with a dummy model. T27 (#42) brings it to this contract:
-
-- `gender` accepts `non-binary` instead of `Other`;
-- unknown fields are rejected (today they are silently ignored);
-- `avg_glucose_level` and `bmi` have their upper limits;
-- the three numbers are converted to float before the model is called;
-- `/model-info` returns `run_id`;
-- the 500 and 503 answers exist.

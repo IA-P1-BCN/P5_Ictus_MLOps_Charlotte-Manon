@@ -14,8 +14,12 @@ See proposal.md. Project decisions are in `docs/DECISIONS.md`; this change must 
 
 ## Decisions
 
-- To be detailed in the first step of `/opsx:apply` (rewrite requirements and record the choice and the alternatives here).
+- No TensorFlow in the deployed API, model exported into the image (`docs/DECISIONS.md`, 2026-12-16).
+  Set aside: ONNX export, a paid plan, an MLflow server on Render.
+- Both services follow `dev`; `API_URL` is typed by hand because Render suffixes the host names.
 
 ## Risks / Trade-offs
 
-- To be listed during apply, with a mitigation each.
+- Free services sleep: open the app before a demo.
+- The free database expires after 30 days: check the date before a demo.
+- A failed save does not fail `/predict`: read the table to check persistence.

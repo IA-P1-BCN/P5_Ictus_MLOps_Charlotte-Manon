@@ -12,10 +12,11 @@ Assignment: [`briefing.md`](briefing.md) (Spanish). Team decisions: [`docs/DECIS
 
 ## Status
 
-Work in progress. Done: repo and board, short EDA, Python project skeleton, data loader and stratified split,
-Docker stack (PostgreSQL, MLflow server, API skeleton with a dummy model, Streamlit placeholder).
-To come: preprocessing, baselines, Keras network, MLflow runs, real `/predict`, Streamlit form,
-PostgreSQL persistence, Render deployment. The plan is on the [board](https://github.com/orgs/IA-P1-BCN/projects/78).
+Work in progress. Done: EDA, preprocessing, baselines, Keras network, MLflow runs and model selection,
+final test evaluation, `/predict` with PostgreSQL persistence, Streamlit form, React front-end, Docker
+stack and Render deployment ([public app](https://ictus-app-663i.onrender.com)).
+To come: feature importance, performance report, clean-clone test and demo rehearsal. The plan is on the
+[board](https://github.com/orgs/IA-P1-BCN/projects/78).
 
 > **To redo once the Docker stack is ready.** The EDA notebook, the split and the tests were run on the
 > host Python (3.14), not in the 3.12 container. When the Docker stack is handed over, rerun everything
@@ -74,8 +75,8 @@ docker compose down             # stop (data kept); add -v to also delete the da
 
 | Service | URL (localhost only) | Notes |
 |---|---|---|
-| Streamlit | http://localhost:8501 | placeholder page until the form (T28) |
-| API | http://localhost:8000/docs | Swagger; `/predict` is a **dummy** until T27 |
+| Streamlit | http://localhost:8501 | patient form |
+| API | http://localhost:8000/docs | Swagger |
 | MLflow | http://localhost:5001 | backed by Postgres, artifacts in the `mlflow_artifacts` volume. Port 5001 because macOS AirPlay uses 5000 |
 
 Postgres is not published on the host (reach it with `docker compose exec postgres psql -U ictus`).
@@ -87,18 +88,49 @@ The `api` container runs `alembic upgrade head` before it starts, so the `predic
 
 ## Deploy on Render
 
-`render.yaml` describes the API, the Streamlit app and a Postgres database, all on the free plan.
-In the Render dashboard: **New > Blueprint**, pick this repository, then type the public URL of
-`ictus-api` as `API_URL` of `ictus-app`. The API image (`back/Dockerfile.render`) carries the model
-of `models:/ictus/1` (`back/serving_model/`) and has no TensorFlow. That is the selected run
-`7c44c1829392420fb2c777d9b7c5a287` ("Choosing the final model").
+| Public service | URL |
+|---|---|
+| Streamlit app | https://ictus-app-663i.onrender.com |
+| API (Swagger) | https://ictus-api-8ozh.onrender.com/docs |
 
-**The free database expires 30 days after it is created**, then Render deletes it after a 14-day grace
-period ([Render docs](https://render.com/docs/free)). Check the expiry date in the dashboard before a
-demo: without the database the stored predictions are lost.
-
-A free service sleeps when idle: the first request afterwards can take about a minute.
 Never send real patient data: the app is public and stores what it receives.
+
+`render.yaml` (a Render *Blueprint*) describes the API, the Streamlit app and a Postgres database, all on
+the free plan. Both services follow the `dev` branch and redeploy on every push to it.
+
+**Set it up from scratch**
+
+1. Render dashboard: **New > Blueprint**, pick this repository and the `dev` branch.
+2. Deploy, then open `ictus-api` and copy its real URL. Render adds a suffix when the name is taken
+   (`ictus-api.onrender.com` belongs to someone else).
+3. In `ictus-app` > **Environment**, set `API_URL` to that URL (no trailing `/`), then save and redeploy.
+
+No secret is written in the repository: Render fills `DATABASE_URL` from the database.
+
+**Check that it works:** `<API URL>/health` answers `"model_loaded": true`, then classify one made-up
+patient in the app. The app shows the result even if the row could not be saved, so also read the table:
+copy the **External Database URL** (`ictus-db` > **Connect** > **External**) and run, with the local stack
+up:
+
+```bash
+docker compose exec postgres psql "<external URL>" -x -c "SELECT * FROM predictions;"
+```
+
+That URL holds the password: never commit it or show it on screen.
+
+**What runs there.** The API image (`back/Dockerfile.render`, 1.41 GB built locally) has no TensorFlow
+and carries the model of `models:/ictus/1` (`back/serving_model/`), the selected run
+`7c44c1829392420fb2c777d9b7c5a287` ("Choosing the final model"). MLflow is not deployed: choosing
+another model means exporting it to `back/serving_model/` and pushing.
+
+**Free plan limits**
+
+- A service sleeps when idle: the first request afterwards is slow (cold start measured
+  on 2026-12-16: under 1 minute). Open the app a few
+  minutes before a demo.
+- The database expires 30 days after it is created (the current one on **15 January 2027**), then Render
+  deletes it after a 14-day grace period ([Render docs](https://render.com/docs/free)): the stored
+  predictions are lost.
 
 ## Project layout
 
