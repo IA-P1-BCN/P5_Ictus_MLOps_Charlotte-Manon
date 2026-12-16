@@ -1,7 +1,7 @@
 # Video presentation (storyboard stage)
 
 Stick-figure Explainer film (Lemo-Opuscar library, style `stick-explainer`), in Spanish, about the decisions behind the model.
-Treatment is now v3 (reviewer points #138-#143 folded in); the 9 key frames still follow v2 except the fixed frame 1 subtitle.
+Treatment is now v3 (reviewer points #138-#143 folded in); the 9 key frames still follow v2 except the fixed frame 1 subtitle and frame 8 (MLflow screenshot as the full-screen set, the figure walks on it and points).
 **Status: storyboard only. Nothing is produced yet.** Production is left to the reviewer.
 
 | File | What it is |
@@ -20,6 +20,21 @@ Needs the library (`claude plugin install lemo-opuscar@lemolab`, then its `setup
 cd video && sh build_storyboard.sh
 cd "$LIB" && node core/render/still.mjs "<abs path to>/video" 1 2 3 4 5 6 7 8 9 --out "<abs path to>/video/stills"
 ```
+
+## Voice
+
+Spanish TTS with edge-tts (Microsoft neural voices, online, no key), chosen on 2026-12-16 after listening to Alvaro, Elvira, Ximena and Jorge:
+**`es-ES-XimenaNeural`, rate `-5%`**. The library documents edge-tts for Chinese only, but its `tts_zh.py` reads any language.
+
+```sh
+# lines.json = [{"id": "c00_1", "text": "Cien pacientes. Cinco tuvieron un ictus.", "voice": "es-ES-XimenaNeural", "rate": "-5%"}, ...]
+cd "$LIB" && .venv/bin/python core/tts/tts_zh.py <abs>/lines.json <abs>/out/voice      # needs the internet
+cd "$LIB" && .venv/bin/python core/tts/asr_check.py <abs>/lines.json <abs>/out/voice --lang es
+```
+
+- Write numbers as words in `text` ("noventa y cinco"), as the library asks. `asr_check.py` matches numbers by value only in Chinese, so with
+  `--lang es` every line with a number shows `DIFF` (Whisper writes "95%"): check those lines by ear, or put the digits in the line's `asr` field.
+- Needs `sh <skill>/scripts/setup.sh deps voice` (installed on Charlotte's machine, library in `~/lemo-opuscar`).
 
 ## Before producing (open points, details in `TREATMENT.md`)
 

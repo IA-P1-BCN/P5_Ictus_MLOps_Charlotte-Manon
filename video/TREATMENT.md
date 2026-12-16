@@ -132,16 +132,19 @@ voz, con tres decimales (0,206 · 0,205 · 0,181 · 0,181).**
 ### Cap. 5. EDA: qué variables pesan y tres decisiones más (4:30–5:15)
 *Fotograma 1 (≈ 20 s): cuatro barras de personas ordenadas por relación con el ictus; rótulo pequeño "solo sobre train".
 Fotograma 2 (≈ 25 s): tres viñetas rápidas, una persona cada una, ≤ 8 s por viñeta.*
-> "Antes, qué variables se relacionan con el ictus. La edad, la primera: doscientos veintinueve de los doscientos
-> cuarenta y nueve ictus tienen cincuenta años o más. Después hipertensión, cardiopatía y glucosa. Todo esto lo
-> miramos solo sobre train, para no filtrar nada al test."
+> "Antes, qué variables se relacionan con el ictus. Lo miramos solo sobre train, para no filtrar nada al test. La
+> edad, la primera: ciento cuarenta y dos de los ciento cuarenta y nueve ictus de train tienen cincuenta años o más.
+> Después, la cardiopatía: diecisiete por ciento de ictus, frente a cuatro sin ella. La hipertensión: catorce frente a
+> cuatro. Y la glucosa, más débil."
 > "Tres decisiones más. La glucosa tiene dos jorobas: añadimos una marca desde ciento veintiséis, umbral clínico fijo.
 > Un paciente con género 'Other': una fila no se aprende, lo apartamos y la app no se rompe si llega. Y el tabaco
 > 'Unknown', un treinta por ciento, queda como categoría: no es 'nunca fumó'."
 
-⚠ Las tasas de ictus por hipertensión y cardiopatía y el orden exacto de las 3-4 variables hay que leerlos en
-`notebooks/01_eda.ipynb` / `reports/eda.html` (en `docs/DECISIONS.md` solo constan: edad Spearman 0,25 y 229/249 con ≥ 50 años; glucosa
-alta 13,4 % vs 3,7 %). Este fotograma prepara la importancia de variables del cap. 9: ¿coinciden las del modelo con las del EDA?
+Cifras comprobadas el 16/12 sobre `data/splits/train.csv` (3 065 pacientes, 149 ictus): ≥ 50 años 142/149;
+cardiopatía 17,5 % vs 4,1 %; hipertensión 13,8 % vs 3,9 %; glucosa ≥ 126 10,1 % vs 3,7 %; orden por Spearman: edad 0,257,
+cardiopatía 0,143, hipertensión 0,135, glucosa 0,066. (229/249 de `docs/DECISIONS.md` es el dataset completo: no
+decirlo junto a "solo sobre train".) Este fotograma prepara la importancia de variables del cap. 9: ¿coinciden las del
+modelo con las del EDA?
 `Never_worked` (22 filas) sale de las viñetas por tiempo; sigue en el README.
 
 ### Cap. 6. Regularizar y ajustar la red (5:15–6:15)
@@ -150,14 +153,18 @@ alta 13,4 % vs 3,7 %). Este fotograma prepara la importancia de variables del ca
 Fotograma 2 (≈ 30 s): el espacio de búsqueda como cinco perillas; 30 pruebas en fila: 17 de pie, 13 sentadas
 (podadas); la mejor, a la altura de la red sin ajustar.*
 > "La red tiene dos capas densas, sesenta y cuatro y treinta y dos, con Dropout, regularización L2 y parada temprana
-> que restaura los mejores pesos. Las curvas muestran el problema que queremos controlar: la brecha entre train y
-> validación. Dropout y L2 la reducen."
+> que restaura los mejores pesos. Las curvas muestran el problema que queremos controlar: en train la AUC-PR sigue
+> subiendo y en validación se aplana. Dropout y L2 dan la mejor validación, cero coma doscientos cuarenta y cuatro
+> frente a cero coma doscientos quince sin ellos, pero no cierran la brecha: sigue por encima de cinco puntos, y lo
+> decimos."
 > "Luego buscamos con Optuna: unidades, dropout, L2, tasa de aprendizaje y pesos de clase. Treinta pruebas, diecisiete
 > terminadas, trece podadas por la mediana. La mejor llegó a cero coma doscientos cuarenta y siete de AUC-PR; la red sin
 > ajustar, cero coma doscientos cuarenta y cuatro, con el mismo recall. No hay ganancia más allá del ruido. Lo
 > contamos así, y no ajustamos contra el test."
 
-⚠ Confirmar qué run muestra `keras_training_curves.png` (T15) antes de decir "Dropout y L2 la reducen" sobre esa imagen.
+Comprobado el 16/12: `keras_training_curves.png` tiene una columna por run Keras (`keras-base`, `keras-class-weight`,
+`keras-dropout-l2`); enseñar la primera y la última. Brecha de recall train-validación: 0,072 sin Dropout/L2 y 0,099 con
+ellos, así que **no** se dice que la reducen (README T15 y MLflow).
 Cifras: `docs/DECISIONS.md` §7 y README "Tuning the Keras network with Optuna" (mejor prueba n.º 3; recall 0,76 vs 0,76).
 `03_optuna_run.png` ya existe y se reutiliza en el cap. 8.
 
@@ -171,15 +178,25 @@ logística sin alarma. Tras las barras, la tabla T16 del README en un panel pál
 > un campeón por una décima."
 
 ### Cap. 8. MLflow, con la captura de pantalla (7:10–7:55)
-*Una captura real de nuestro MLflow entra como panel papel pálido; la persona de palitos camina hasta él y señala con
-corchetes de tinta, mientras la voz comenta (≈ 8 s cada elemento). Zambullida final en un run.*
-Elementos: (1) lista de runs del experimento `ictus`; (2) columnas de métricas con **los mismos nombres**
-(`val_recall`, `val_precision`, `val_auc_pr`, `train_val_gap`); (3) comparar cinco runs; (4) run de Optuna con sus hijos;
-(5) artefactos: el paquete (modelo + preproceso + configuración). Si falta tiempo, solo 1, 2 y 4.
-> "Todo está en MLflow. Cada run guarda las mismas métricas con los mismos nombres, y su paquete: modelo, preproceso y
-> configuración. La app carga exactamente el artefacto que MLflow registró, no una copia reentrenada."
+*La captura real de MLflow **es el decorado**: ocupa toda la pantalla (velo de papel al 18 % para que entre en el estilo).
+La persona de palitos entra por la izquierda y **camina por la página**, en la zona vacía bajo la tabla, sin tapar
+ninguna cifra; se para bajo el elemento que nombra la voz y **lo señala con el brazo**; un corchete de tinta (nunca de
+acento) lo rodea. Una frase de voz por elemento ("aquí veis…"), ≈ 8 s cada uno; un ligero acercamiento de cámara hacia
+lo señalado (las capturas son 4K, se pueden ampliar sin perder nitidez). Entre capturas, corte en el primer tiempo del
+compás: la persona sale por la derecha y vuelve a entrar en la página siguiente, como si navegara por la app.
+No es una grabación de pantalla: todo son capturas fijas.*
 
-⚠ El registro de modelos aparece **vacío**: la última frase solo se dice cuando T27 registre el modelo.
+| Plano | Captura | Lo que señala | Voz |
+|---|---|---|---|
+| 8a | `01_runs_list.png` | la lista de runs del experimento `ictus` | "Aquí veis todos nuestros runs, en el experimento ictus." |
+| 8b | `01_runs_list.png` | las columnas `val_recall`, `val_precision`, `val_auc_pr`, `train_val_gap` (fotograma 8) | "Aquí, las mismas métricas, con los mismos nombres, en cada run." |
+| 8c | `02_compare_metrics.png` | la comparación de los cinco runs | "Aquí comparamos los cinco modelos lado a lado." |
+| 8d | `03_optuna_run.png` | el run padre de Optuna y sus hijos | "Y aquí, Optuna: treinta pruebas, cada una es un run." |
+| 8e | `04_optuna_artifacts.png` | `model_package` | "Cada run guarda su paquete: modelo, preproceso y configuración. La app carga exactamente el artefacto que MLflow registró, no una copia reentrenada." |
+
+Si falta tiempo, solo 8a, 8b y 8d.
+
+⚠ El registro de modelos aparece **vacío**: la última frase de 8e ("La app carga exactamente…") solo se dice cuando T27 registre el modelo.
 
 ### Cap. 9. Elegir y mirar el test (7:55–8:40) ⚠
 *Plano fijo: la regla escrita en un cartel; una mano abre el sobre "test" una sola vez. Después, tres paneles pálidos,
@@ -235,6 +252,7 @@ si se confirma y hay tiempo.
 - Cap. 11: el mismo tap por cada eslabón de la cadena de trabajo.
 - Cap. 12: tono de sala y silencio antes del texto final.
 - Voz: sintética, cálida, lenta; −14 LUFS, pico real ≤ −1 dB; la música baja bajo cada línea.
+  Voz elegida (16/12): **`es-ES-XimenaNeural`** (edge-tts), velocidad `-5%`. Cómo generarla: `video/README.md`, "Voice".
 
 ## 8. Títulos y subtítulos
 
@@ -248,7 +266,7 @@ abajo a la izquierda con la barra de acento, una línea en español, por encima 
 | Pieza | Cómo se consigue | Estado |
 |---|---|---|
 | Capturas de MLflow (cap. 8) | PNG 3840×2160, tema claro, sin el panel "MLflow Assistant", en `video/assets/mlflow/` | **Hechas el 16/12**. Rehacer si cambian los runs |
-| Curvas de pérdida (cap. 6) | `reports/figures/keras_training_curves.png` | Existe; ⚠ confirmar a qué run corresponde |
+| Curvas de pérdida (cap. 6) | `reports/figures/keras_training_curves.png` | Existe; una columna por run Keras (comprobado 16/12) |
 | Tabla T16 (cap. 7) | Captura o recreación de la tabla del README | Existe en el README |
 | Matriz de confusión, métricas e importancia de variables del test (cap. 9) | Informes de T23/T24, con el formato de `reports/figures/*_confusion_matrix.png` | ⚠ Dependen de T21/T23/T24 |
 | Figura del EDA (cap. 5) | De `notebooks/01_eda.ipynb` / `reports/eda.html` (solo train) | ⚠ Leer las cifras antes de dibujar |
