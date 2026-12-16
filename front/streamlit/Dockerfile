@@ -8,6 +8,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY app.py ./
+COPY .streamlit ./.streamlit
 
 RUN useradd --create-home app
 USER app
