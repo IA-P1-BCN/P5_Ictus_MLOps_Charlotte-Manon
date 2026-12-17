@@ -29,11 +29,13 @@ ev = []
 quiet = [(e['t'] - 1.6, e['t'] + 1.4) for e in of('verdict')]                      # the verdict sits in silence
 CHS = of('chapter')
 ch_at = lambda t: next((c['ch'] for c in reversed(CHS) if t >= c['t'] - 1e-3), 0)
+MUS = {11: 3, 13: 3, 14: 0}                                                       # the early chapters (work, stacks, hook) keep the opening music
+mus_at = lambda t: MUS.get(ch_at(t), ch_at(t))
 for b in range(int(DUR / BAR) + 1):
     t = b * BAR
     if t >= DUR or ch_at(t) == 12 or any(a <= t <= z for a, z in quiet): continue
     root = [41, 48, 46, 48][b % 4]                                                  # F C Bb C, low and soft
-    c = ch_at(t)
+    c = mus_at(t)
     if c in (4, 5):                                                                 # sparse celesta
         ev.append((t + BAR / 4, 'glockenspiel', root + 36, 1.2, .14, .25, .6))
         ev.append((t, 'contrabass_pizz', root, .8, .2, -.05, .55))
@@ -46,7 +48,7 @@ for b in range(int(DUR / BAR) + 1):
 KAL = [72, 74, 77, 79, 81, 84]
 for e in of('hop'): ev.append((e['t'], 'kalimba', KAL[e['k'] % 6], 1.0, .5, e.get('pan', 0) * .6, .6))
 for e in of('verdict'): ev.append((e['t'] + .05, 'kalimba', 65, 1.6, .38, -.3, .45))  # one low note after the silence
-for e in of('node'): ev.append((e['t'], 'glockenspiel' if ch_at(e['t']) < 8 else 'vibraphone', KAL[e['k'] % 6], 1.0, .24, 0, .6))
+for e in of('node'): ev.append((e['t'], 'glockenspiel' if mus_at(e['t']) < 8 else 'vibraphone', KAL[e['k'] % 6], 1.0, .24, 0, .6))
 for e in of('count'): ev.append((e['t'], 'marimba', KAL[e['k'] % 6] - 12, .6, .35, 0, .6))
 for e in of('blip'): ev.append((e['t'], 'glockenspiel', KAL[e['k'] % 6] + 5, .5, .18, .5, .6))
 for e in of('pizz'): ev.append((e['t'], 'violins_pizz', KAL[e['k'] % 6] - 12, .4, .24, -.3 + .02 * e['k'], .6))

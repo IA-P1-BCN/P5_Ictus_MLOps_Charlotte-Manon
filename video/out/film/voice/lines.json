@@ -426,19 +426,20 @@
  },
  {
   "id": "c9_1",
-  "text": "Última decisión: con qué modelo nos quedamos. La regla, escrita: el mejor ri-cól en validéishon entre los modelos con prisíshon mínima del quince por ciento, y el a u ce pe erre como desempate.",
+  "text": "Última decisión: con qué modelo nos quedamos. Para ganar, la prisíshon tiene que ser de al menos el quince por ciento; después, gana el mejor ri-cól; y como desempate, el a u ce pe erre.",
   "sub": [
    "Última decisión: con qué modelo nos quedamos.",
-   "La regla, escrita: el mejor recall en validation",
-   "entre los modelos con precision mínima del 15 %, y el AUC-PR como desempate."
+   "Para ganar, la precision tiene que ser de al menos el 15 %;",
+   "después, gana el mejor recall;",
+   "y como desempate, el AUC-PR."
   ]
  },
  {
   "id": "c9_2",
-  "text": "Gana la regresión logística, con clas uéit y umbral cero coma cincuenta y cuatro: ri-cól ochenta en validéishon, por solo dos pacientes de ventaja.",
+  "text": "Gana la regresión logística, con clas uéit y umbral cero coma cincuenta y cuatro: ri-cól ochenta por ciento en validéishon.",
   "sub": [
    "Gana la regresión logística, con class weight y umbral 0,54:",
-   "recall 80 % en validation, por solo 2 pacientes de ventaja."
+   "recall 80 % en validation."
   ]
  },
  {
@@ -474,11 +475,19 @@
  },
  {
   "id": "c9_7",
-  "text": "La brecha entre train y test es de once coma dos puntos, más de cinco, así que lo decimos en voz alta. Entre train y validéishon era de tres, y con cincuenta ictus el intervalo del ri-cól va de cincuenta y ocho a ochenta y tres. No tocamos ni el modelo ni el umbral.",
+  "text": "La brecha entre train y test es de once coma dos puntos, más de cinco, así que lo decimos en voz alta. Entre train y validéishon era de tres.",
   "sub": [
    "La brecha entre train y test es de 11,2 puntos, más de 5, y lo decimos en voz alta.",
-   "Entre train y validation era de 3,",
-   "y con 50 ictus el intervalo del recall va de 58 a 83 %.",
+   "Entre train y validation era de 3."
+  ]
+ },
+ {
+  "id": "c9_7b",
+  "text": "¿Por qué baja? Primero, son solo cincuenta ictus: cada paciente mueve el ri-cól dos puntos, y el intervalo, de cincuenta y ocho a ochenta y tres, todavía incluye el ochenta de validéishon. Segundo, elegimos el modelo y el umbral en validéishon, así que esas cifras eran algo optimistas. No tocamos ni el modelo ni el umbral.",
+  "sub": [
+   "¿Por qué baja? Primero, son solo 50 ictus: cada paciente mueve el recall 2 puntos,",
+   "y el intervalo, de 58 a 83 %, todavía incluye el 80 de validation.",
+   "Segundo, elegimos el modelo y el umbral en validation, así que esas cifras eran algo optimistas.",
    "No tocamos ni el modelo ni el umbral."
   ]
  },
@@ -518,16 +527,17 @@
  },
  {
   "id": "c10_3",
-  "text": "La aplicación la veréis después, en directo.",
+  "text": "Y ahora, veamos la aplicación en acción.",
   "sub": [
-   "La aplicación la veréis después, en directo."
+   "Y ahora, veamos la aplicación en acción."
   ]
  },
  {
   "id": "c11_1",
-  "text": "Cómo trabajamos. Un tablero Kanban, una rama por tarea, y un pul ricuést hacia dev que revisa la otra persona.",
+  "text": "Antes de entrar en el problema, cómo trabajamos. Un tablero Kanban, una rama por tarea, y un pul ricuést hacia dev que revisa la otra persona.",
   "sub": [
-   "Cómo trabajamos. Un tablero Kanban, una rama por tarea,",
+   "Antes de entrar en el problema, cómo trabajamos.",
+   "Un tablero Kanban, una rama por tarea,",
    "y un pull request hacia dev que revisa la otra persona."
   ]
  },
@@ -547,26 +557,70 @@
   ]
  },
  {
-  "id": "c11_4",
-  "text": "Dóker compóus levanta cuatro servicios: Postgres, eme ele flou, la a pe i y strímlit, con las migraciones al arrancar.",
+  "id": "c13_1",
+  "text": "Y con qué lo hicimos. Para los modelos, páizon con sái-kit lern, Kéras y Optuna.",
   "sub": [
-   "Docker Compose levanta 4 servicios: Postgres, MLflow, la API y Streamlit,",
-   "con las migraciones al arrancar."
+   "Y con qué lo hicimos. Para los modelos,",
+   "Python con scikit-learn, Keras y Optuna."
   ]
  },
  {
-  "id": "c11_5",
-  "text": "Y la a pe i y la aplicación están desplegadas en rénder.",
+  "id": "c13_2",
+  "text": "Los experimentos, en eme ele flou.",
   "sub": [
-   "Y la API y la aplicación están desplegadas en Render."
+   "Los experimentos, en MLflow."
+  ]
+ },
+ {
+  "id": "c13_3",
+  "text": "Detrás, la a pe i de fast a pe i y una base de datos Postgres; delante, la aplicación en strímlit.",
+  "sub": [
+   "Detrás, la API de FastAPI y una base de datos PostgreSQL;",
+   "delante, la aplicación en Streamlit."
+  ]
+ },
+ {
+  "id": "c13_4",
+  "text": "Todo corre con dóker cómpous, y está desplegado en rénder.",
+  "sub": [
+   "Todo corre con Docker Compose, y está desplegado en Render."
   ]
  },
  {
   "id": "c12_1",
-  "text": "Esto clasifica a quién tuvo un ictus en este conjunto de datos. No demuestra quién lo tendrá.",
+  "text": "En resumen: de cada cincuenta pacientes que tuvieron un ictus, el modelo detecta a treinta y seis. A cambio, unas seis de cada siete alertas son falsas.",
   "sub": [
-   "Esto clasifica a quién tuvo un ictus en este conjunto de datos.",
-   "No demuestra quién lo tendrá."
+   "En resumen: de cada 50 pacientes que tuvieron un ictus,",
+   "el modelo detecta a 36.",
+   "A cambio, unas 6 de cada 7 alertas son falsas."
+  ]
+ },
+ {
+  "id": "c12_2",
+  "text": "Nuestro mayor problema fue el bi-em-ai que faltaba. Pero era solo uno de los muchos problemas que encontramos, y todos venían de uno solo: un conjunto de datos muy desequilibrado, con pocas muestras y muy pocos casos positivos.",
+  "sub": [
+   "Nuestro mayor problema fue el BMI que faltaba.",
+   "Pero era solo uno de los muchos problemas que encontramos,",
+   "y todos venían de uno solo: un conjunto de datos muy desequilibrado,",
+   "con pocas muestras y muy pocos casos positivos."
+  ]
+ },
+ {
+  "id": "c12_3",
+  "text": "Lo que aprendimos: creímos haberlo resuelto con clas uéit, pero debimos arreglarlo desde el principio con datos sintéticos. O sea… haber hecho caso al consejo del profesor, para trabajar con una muestra más grande y más equilibrada.",
+  "sub": [
+   "Lo que aprendimos: creímos haberlo resuelto con class weight,",
+   "pero debimos arreglarlo desde el principio con datos sintéticos.",
+   "O sea… haber hecho caso al consejo del profesor,",
+   "para trabajar con una muestra más grande y más equilibrada."
+  ]
+ },
+ {
+  "id": "c12_4",
+  "text": "Gracias por vuestra atención. ¡Feliz Navidad!",
+  "sub": [
+   "Gracias por vuestra atención.",
+   "¡Feliz Navidad!"
   ]
  }
 ]
