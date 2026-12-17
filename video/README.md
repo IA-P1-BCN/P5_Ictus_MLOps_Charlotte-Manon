@@ -44,3 +44,16 @@ cd "$LIB" && .venv/bin/python core/tts/asr_check.py <abs>/lines.json <abs>/out/v
 - The frames use a local fallback font; the style's Jost is not installed (OFL, needs downloading).
 - Frame 4 is illustrative (20 patients, 1 stroke); frame 9 uses straight arms instead of the style's clasp rig.
 - If the runs change, retake the screenshots (`assets/mlflow/`): they show 2026-12-15 runs.
+
+## Production (`out/film/`)
+
+Watch or edit without installing anything: `out/film/film_share.mp4` (compressed full film), `out/film/voice/` (voice lines), `out/film/subtitles_es.srt`.
+Images still to change are listed in `CAMBIOS_VIDEO.md`.
+
+Re-rendering the film from `film.js` needs the lemo-opuscar library (see "Regenerate the key frames"), with `deps` and `deps voice`, plus ffmpeg and internet for the voice:
+
+```sh
+cd video/out/film && sh build.sh        # library expected in ~/lemo-opuscar, else: LIB=/path sh build.sh
+```
+
+Renders (`render/`, `film.mp4`, `ch*.mp4`) stay out of git: GitHub refuses files over 100 MB.

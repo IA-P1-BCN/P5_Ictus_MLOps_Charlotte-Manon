@@ -20,4 +20,10 @@ mlflow.db
 Thumbs.db
 
 # Rendered video, voice and temp files (lemo-opuscar output)
-video/out/
+!video/out/
+video/out/*
+!video/out/film/
+video/out/film/render/
+video/out/film/voice/.cache/
+video/out/film/film.mp4
+video/out/film/ch*.mp4
