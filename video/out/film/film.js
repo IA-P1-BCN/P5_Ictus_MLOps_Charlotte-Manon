@@ -157,7 +157,7 @@ function box(x, y, w, h, { col = C.mute, lw = GUIDE, dash = null, fill = null, a
   if (a <= 0) return; g.save(); g.globalAlpha = a; if (fill) { g.fillStyle = fill; g.fillRect(x, y, w, h); }
   if (lw) { g.strokeStyle = col; g.lineWidth = lw; if (dash) g.setLineDash(dash); g.strokeRect(x, y, w, h); } g.restore();
 }
-const IMG = Object.fromEntries(['01_runs_list', '02_compare_metrics', '03_optuna_run', '06_runs_charts', 'head_1', 'head_2', 'keras_training_curves', 'gh_pr', 'gh_ci', 'logo_f5', 'hospital']
+const IMG = Object.fromEntries(['01_runs_list', '02_compare_metrics', '03_optuna_run', '06_runs_charts', 'head_1', 'head_2', 'keras_training_curves', 'gh_pr', 'gh_ci', 'gh_kanban', 'logo_f5', 'hospital']
   .map(n => { const i = new Image(); i.src = `assets/${n}.png`; return [n, i]; }));
 
 // ---------- Chapter 0 · Gancho ----------
@@ -190,9 +190,11 @@ function intro(t, c) {
     T('Para darlo por bueno: medir bien su rendimiento', 124, 640, t, c.at('c0_i5', 'Y para') - .5, { size: 44, w: 500 });
   }
 }
-const CH0 = chapter(['c0_i1', 'c0_i2', 'c0_i3', 'c0_i4', 'c0_i5', 'c0_1', 'c0_2', 'c0_3'], (t, c) => {
+const CH0 = chapter(['c0_i1', 'c0_i2', 'c0_i3', 'c0_i4', 'c0_i5'], (t, c) => intro(t, c),
+  { tail: .6, extra: c => [{ t: .2, type: 'arrive' }, { t: c.S.c0_i2, type: 'arrive' }, { t: c.S.c0_i3, type: 'sweep' }] });
+// chapter 14: the problem and the hook (was the second half of chapter 0; now comes after "how we work" and the stacks)
+const CH14 = chapter(['c0_1', 'c0_2', 'c0_3'], (t, c) => {
   const five = c.at('c0_1', 'Cinco'), no = c.S.c0_2, zero = c.at('c0_2', 'y no detecta'), story = c.S.c0_3;
-  if (t < c.S.c0_1 - .3) return intro(t, c);
   head('EL PROBLEMA');
   T('Cien pacientes.', 120, 290, t, c.S.c0_1, { size: 110, w: 600, track: -3, big: true }, no - .4);
   T('5 tuvieron un ictus', 124, 372, t, five, { size: 48, w: 500, col: C.sig }, no - .4);
@@ -208,7 +210,7 @@ const CH0 = chapter(['c0_i1', 'c0_i2', 'c0_i3', 'c0_i4', 'c0_i5', 'c0_1', 'c0_2'
     T('NO', 1640, 420, t, no + .2, { size: 90, w: 600 }, story - .4);
   }
   drawCrowd(t, five, five);
-}, { extra: c => [{ t: .2, type: 'arrive' }, { t: c.S.c0_i2, type: 'arrive' }, { t: c.S.c0_i3, type: 'sweep' }, { t: c.S.c0_1, type: 'arrive' }, ...[0, 1, 2, 3, 4].map(k => ({ t: c.at('c0_1', 'Cinco') + .12 * k, type: 'hop', k, pan: [-.75, -.08, -.8, -.4, .55][k] })),
+}, { extra: c => [{ t: c.S.c0_1, type: 'arrive' }, ...[0, 1, 2, 3, 4].map(k => ({ t: c.at('c0_1', 'Cinco') + .12 * k, type: 'hop', k, pan: [-.75, -.08, -.8, -.4, .55][k] })),
   { t: c.at('c0_2', 'y no detecta'), type: 'verdict' }, { t: c.S.c0_3, type: 'arrive' }] });
 
 // ---------- Chapter 2 · El split ----------
@@ -504,18 +506,35 @@ const pointing = (t, i, left = false) => {   // a presenter with one arm up towa
   return p;
 };
 function panel(im, sx, sy, sw, sh, x, y, w) { const h = w * sh / sw; box(x - 12, y - 12, w + 24, h + 24, { fill: '#FFFFFF', col: C.mute }); g.drawImage(IMG[im], sx, sy, sw, sh, x, y, w, h); }
+function cheer(p, t, T0) {   // both arms up, two hops with a little wave
+  const u = t - T0; p.la = -2.45 - .15 * Math.sin(u * 9); p.ra = 2.45 + .15 * Math.sin(u * 9 + 1); p.lb = -.05; p.rb = .05;
+  for (const [a, b] of [[0, .4], [.55, .95]]) { const k = seg(u, a, b); if (k > 0 && k < 1) { const up = Math.sin(Math.PI * k); p.lfy = p.rfy = .09 * up; p.hy -= .09 * up; } }
+  return p;
+}
+function confetti(t, T0, x0, y0) {   // deterministic paper bits that burst up and fall
+  const u = t - T0; if (u < 0 || u > 2.6) return;
+  const cols = [C.sig, C.ink, C.mute, C.soft];
+  for (let i = 0; i < 80; i++) {
+    const a = -Math.PI / 2 + (hv(i) - .5) * 1.6, v = 300 + hv(i + 50) * 380, x = x0 + Math.cos(a) * v * u + (hv(i + 9) - .5) * 40 * u, y = y0 + Math.sin(a) * v * u + 520 * u * u;
+    g.save(); g.globalAlpha = 1 - ss(seg(u, 1.9, 2.6)); g.translate(x, y); g.rotate(hv(i + 20) * 6 + u * (3 + hv(i) * 5)); g.fillStyle = cols[i % 4]; g.fillRect(-9, -5, 18, 10); g.restore();
+  }
+}
 const IMPORT = [['edad', .158], ['BMI', .047], ['tipo de trabajo', .025], ['glucosa', .003], ['estado civil', -.002], ['género', -.004], ['residencia', -.006], ['tabaco', -.009], ['cardiopatía', -.013], ['hipertensión', -.034]];
-const CH9 = chapter(['c9_1', 'c9_2', 'c9_3', 'c9_4', 'c9_5', 'c9_6', 'c9_7', 'c9_8', 'c9_9'], (t, c) => {
+const CH9 = chapter(['c9_1', 'c9_2', 'c9_3', 'c9_4', 'c9_5', 'c9_6', 'c9_7', 'c9_7b', 'c9_8', 'c9_9'], (t, c) => {
   const open = c.S.c9_3, res = c.S.c9_4, mat = c.S.c9_6, gap = c.S.c9_7, imp = c.S.c9_8;
   head('ELEGIR Y MIRAR EL TEST');
   if (t < open) {
-    T('La regla, escrita', 122, 230, t, .3, { size: 64, w: 600, track: -2 });
+    T('Las reglas para elegir el modelo', 122, 230, t, .3, { size: 64, w: 600, track: -2 });
     ['1 · precision en validation ≥ 15 %', '2 · gana el mejor recall', '3 · desempate: AUC-PR'].forEach((s, i) =>
-      T(s, 124, 340 + i * 80, t, c.at('c9_1', ['La regla', 'el mejor', 'como desempate'][[1, 0, 2][i]]), { size: 44, w: 500 }));
+      T(s, 124, 340 + i * 80, t, c.at('c9_1', ['la prisíshon', 'después', 'desempate'][i]), { size: 44, w: 500 }));
     T('Regresión logística · umbral 0,54', 124, 660, t, c.S.c9_2, { size: 56, w: 600 });
-    T('recall 0,80 en validation · 2 pacientes de ventaja', 124, 725, t, c.at('c9_2', 'con clas'), { size: 36, w: 400, col: C.mute });
+    T('recall 0,80 en validation', 124, 725, t, c.at('c9_2', 'con clas'), { size: 36, w: 400, col: C.mute });
     groundLine(1250, 1800, 886, 4);
-    mate({ x: 1500, gy: 880, S: 420 }, pointing(t, 2, true), 0);
+    const win = c.S.c9_2 + .35;                      // the winner: two jumps, arms up, confetti
+    const p = pointing(t, 2, true);
+    if (t < win - .2) { /* pointing at the rules */ } else cheer(p, t, win);
+    confetti(t, win, 1500, 480);
+    mate({ x: 1500, gy: 880, S: 420 }, p, 0);
   } else if (t < res) {
     T('El test, una sola vez.', 122, 230, t, open, { size: 72, w: 600, track: -2 });
     const u = rise(t, open + .6, .7), x = 640, y = 520, w = 620, h = 340;   // the envelope opens once
@@ -544,17 +563,22 @@ const CH9 = chapter(['c9_1', 'c9_2', 'c9_3', 'c9_4', 'c9_5', 'c9_6', 'c9_7', 'c9
     T('226 falsas alarmas', 124, 830, t, fp, { size: 56, w: 600 }); T('746 sanos bien descartados', 830, 830, t, fp + .6, { size: 40, w: 400, col: C.mute });
   } else if (t < imp) {
     T('Brecha train – test: 11,2 puntos (límite: 5)', 122, 215, t, gap, { size: 52, w: 600, track: -1 });
-    T('no se ajusta nada después de ver el test', 124, 275, t, c.at('c9_7', 'más de cinco'), { size: 36, w: 400, col: C.mute });
+    T('no se ajusta nada después de ver el test', 124, 275, t, c.S.c9_7b + .2, { size: 36, w: 400, col: C.mute });
     LAB('RECALL', 124, 380);
+    const BK = 900;
     [['train', .832, gap + .4], ['validation', .800, c.at('c9_7', 'Entre train')], ['test', .720, gap + 1]].forEach(([n, v, t0], i) => {
-      const y = 430 + i * 150, w = v * 1200 * rise(t, t0, .7);
+      const y = 430 + i * 150, w = v * BK * rise(t, t0, .7);
       T(n, 124, y + 52, t, t0, { size: 40, w: 600 });
       if (w > 1) { box(420, y, w, 80, { fill: mix(C.tint, C.mute, .5), lw: 0 }); text(v.toFixed(3).replace('.', ','), 440 + w, y + 55, { size: 40, w: 600 }); }
     });
-    const ci = rise(t, c.at('c9_7', 'el intervalo'));
+    const ci = rise(t, c.at('c9_7b', 'el intervalo'));
     if (ci > 0) { g.save(); g.globalAlpha = ci; g.strokeStyle = C.ink; g.lineWidth = LW; g.beginPath();
-      g.moveTo(420 + .58 * 1200, 836); g.lineTo(420 + .83 * 1200, 836); for (const v of [.58, .83]) { g.moveTo(420 + v * 1200, 814); g.lineTo(420 + v * 1200, 858); } g.stroke(); g.restore(); }
-    T('intervalo 95 % en test: 0,58 – 0,83', 124, 850, t, c.at('c9_7', 'el intervalo'), { size: 30, w: 400, col: C.mute });
+      g.moveTo(420 + .58 * BK, 836); g.lineTo(420 + .83 * BK, 836); for (const v of [.58, .83]) { g.moveTo(420 + v * BK, 814); g.lineTo(420 + v * BK, 858); } g.stroke(); g.restore(); }
+    T('intervalo 95 % en test: 0,58 – 0,83', 124, 850, t, c.at('c9_7b', 'el intervalo'), { size: 30, w: 400, col: C.mute });
+    // why the test recall is lower: the two reasons, in the order they are said
+    const why = [['① Solo 50 ictus en test:', '1 paciente = 2 puntos de recall', c.at('c9_7b', 'Primero')], ['② Elegimos modelo y umbral', 'en validation: cifras optimistas', c.at('c9_7b', 'Segundo')]];
+    T('¿Por qué baja?', 1340, 400, t, c.S.c9_7b, { size: 44, w: 600, track: -1 });
+    why.forEach(([a, b, t0], i) => { T(a, 1340, 480 + i * 130, t, t0, { size: 30, w: 600 }); T(b, 1340, 520 + i * 130, t, t0 + .15, { size: 30, w: 400, col: C.mute }); });
   } else {
     T('Qué variables pesan más', 122, 200, t, imp, { size: 56, w: 600, track: -1 });
     LAB('AUC-PR PERDIDO AL BARAJAR  ·  VALIDATION', 1830, 132, { align: 'right' });
@@ -610,59 +634,94 @@ function workChain(t, c, on) {   // the chain of work, along the bottom
     text(n, x, 904, { size: 28, w: 600, align: 'center', a });
   });
 }
-const CH11 = chapter(['c11_1', 'c11_2', 'c11_3', 'c11_4', 'c11_5'], (t, c) => {
-  const pr = c.at('c11_1', 'y un pul'), back = c.S.c11_2, ci = c.S.c11_3, dock = c.S.c11_4, dep = c.S.c11_5;
+const CH11 = chapter(['c11_1', 'c11_2', 'c11_3'], (t, c) => {
+  const pr = c.at('c11_1', 'y un pul'), back = c.S.c11_2, ci = c.S.c11_3;
   head('CÓMO TRABAJAMOS');
-  if (t < pr) {   // the board, drawn (the real one is private)
-    ['Handoff', 'Backlog', 'Ready', 'In progress', 'In review', 'Done'].forEach((n, i) => {
-      const x = 124 + i * 285;
-      box(x, 200, 260, 380, { a: rise(t, .2 + i * .1) }); T(n, x + 20, 250, t, .3 + i * .1, { size: 30, w: 600 });
-      for (let k = 0; k < [1, 2, 1, 1, 1, 3][i]; k++) box(x + 20, 280 + k * 90, 220, 70, { fill: C.tint, lw: 0, a: rise(t, .8 + i * .1 + k * .1) });
-    });
+  if (t < pr) {   // the real board
+    T('Un tablero Kanban', 122, 200, t, c.at('c11_1', 'Un tablero'), { size: 48, w: 600, track: -1 });
+    g.save(); g.globalAlpha = rise(t, .4, .6); panel('gh_kanban', 0, 0, 1099, 444, 310, 250, 1300); g.restore();
     workChain(t, c, t >= c.at('c11_1', 'una rama') ? [1] : [0]);
   } else if (t < ci) {
     const q = t >= back;
     T(q ? 'Revisión → incidencia → corrección' : 'La otra persona revisa', 122, 200, t, q ? back : pr, { size: 48, w: 600, track: -1 });
     panel('gh_pr', 0, 0, 2000, 960, 540, 250, 840);
     workChain(t, c, q ? [3] : [2, 3]);
-  } else if (t < dock) {
+  } else {
     T('CI obligatorio: ruff + pytest', 122, 200, t, ci, { size: 48, w: 600, track: -1 });
     panel('gh_ci', 660, 180, 1900, 860, 520, 250, 880);
     workChain(t, c, [4, 5]);
-  } else if (t < dep) {
-    T('docker compose: 4 servicios', 122, 230, t, dock, { size: 64, w: 600, track: -2 });
-    [['Postgres', 'Postgres'], ['MLflow', 'eme ele'], ['API', 'la a pe i'], ['Streamlit', 'strímlit']].forEach(([n, w], i) => {
-      const x = 150 + i * 420, t0 = c.at('c11_4', w);
-      box(x, 420, 340, 200, { col: C.ink, lw: LW, a: rise(t, t0) }); T(n, x + 170, 540, t, t0, { size: 52, w: 600, align: 'center' });
-    });
-    T('migraciones al arrancar', 124, 720, t, c.at('c11_4', 'y strímlit'), { size: 40, w: 400, col: C.mute });
-  } else {
-    T('Desplegado en Render', 122, 250, t, dep, { size: 72, w: 600, track: -2 });
-    T('ictus-app-663i.onrender.com', 124, 420, t, dep + .5, { size: 56, w: 600 });
-    T('ictus-api-8ozh.onrender.com/docs', 124, 510, t, dep + .8, { size: 56, w: 600 });
-    groundLine(96, 1830, 866, 4);
-    mate({ x: 1420, gy: 860, S: 380 }, pointing(t, 1, true), 0); mate({ x: 1650, gy: 860, S: 380 }, crowdPose(2, t), 1);
   }
-}, { extra: c => [...[0, 1, 2, 3, 4, 5].map(k => ({ t: .3 + k * .15, type: 'land' })), { t: c.at('c11_1', 'y un pul'), type: 'arrive' }, { t: c.S.c11_3, type: 'arrive' },
-  ...['Postgres', 'eme ele', 'la a pe i', 'strímlit'].map((w, k) => ({ t: c.at('c11_4', w), type: 'node', k })), { t: c.S.c11_5, type: 'arrive' }] });
+}, { extra: c => [...[0, 1, 2, 3, 4, 5].map(k => ({ t: .3 + k * .15, type: 'land' })), { t: c.at('c11_1', 'y un pul'), type: 'arrive' }, { t: c.S.c11_3, type: 'arrive' }] });
+
+// ---------- Chapter 13 · Con qué lo hicimos (the stacks) ----------
+const STACK = [   // [row label, [boxes], voice line, the word that cues each box]
+  ['MODELOS', ['Python', 'scikit-learn', 'Keras', 'Optuna'], 'c13_1', ['páizon', 'sái-kit', 'Kéras', 'Optuna']],
+  ['EXPERIMENTOS', ['MLflow'], 'c13_2', ['eme ele']],
+  ['APP', ['FastAPI', 'PostgreSQL', 'Streamlit'], 'c13_3', ['fast a', 'Postgres', 'strímlit']],
+  ['ENTREGA', ['Docker Compose', 'Render'], 'c13_4', ['dóker', 'rénder']],
+];
+const CH13 = chapter(['c13_1', 'c13_2', 'c13_3', 'c13_4'], (t, c) => {
+  head('CON QUÉ LO HICIMOS');
+  STACK.forEach(([lab, items, id, words], r) => {
+    const y = 230 + r * 180;
+    T(lab, 124, y + 66, t, c.S[id] - .1, { size: 22, w: 500, col: C.mute, track: 3 });
+    let x = 520;
+    items.forEach((n, k) => {
+      const w = width(n, 44, 600) + 70, t0 = c.at(id, words[k]) - .15;
+      box(x, y, w, 100, { fill: C.tint, col: C.ink, lw: 4, a: rise(t, t0) }); T(n, x + w / 2, y + 66, t, t0 + .05, { size: 44, w: 600, align: 'center' });
+      x += w + 24;
+    });
+  });
+  T('ictus-app-663i.onrender.com', 124, 1000, t, c.at('c13_4', 'rénder'), { size: 30, w: 400, col: C.mute });
+}, { tail: 2.8, extra: c => [...STACK.flatMap(([, items, id, words]) => items.map((n, k) => ({ t: c.at(id, words[k]), type: 'node', k }))), { t: .3, type: 'arrive' }] });
 
 // ---------- Chapter 12 · Cierre ----------
-const CH12 = chapter(['c12_1'], (t, c) => {
-  T('Clasifica quién tuvo un ictus', 122, 260, t, c.S.c12_1, { size: 80, w: 600, track: -2 });
-  T('en este conjunto de datos.', 122, 355, t, c.S.c12_1 + .2, { size: 80, w: 600, track: -2 });
-  T('No demuestra quién lo tendrá.', 122, 500, t, c.at('c12_1', 'No demuestra'), { size: 80, w: 600, track: -2, col: C.mute });
-  // the closed chain: the five patients, the team at both ends
-  groundLine(96, 1830, 866, 4);
-  for (let i = 0; i < 7; i++) {
-    const f = { x: 960 + (i - 3) * 171, gy: 840, S: 260 }, p = holding(crowdPose(i, t), i > 0, i < 6);
-    if (i === 0 || i === 6) { figure(f, p); face(f, p, i ? 1 : 0); } else figure({ ...f, ...patient }, p);
+const CH12 = chapter(['c12_1', 'c12_2', 'c12_3', 'c12_4'], (t, c) => {
+  const two = c.S.c12_2, three = c.S.c12_3, end = c.S.c12_4;
+  head('CONCLUSIÓN');
+  if (t < two) {          // the result, in plain words
+    T('36 de cada 50', 122, 330, t, c.S.c12_1, { size: 190, w: 600, track: -5, big: true });
+    T('ictus detectados', 124, 410, t, c.S.c12_1 + .3, { size: 56, w: 500 });
+    T('6 de cada 7 alertas son falsas', 124, 520, t, c.at('c12_1', 'A cambio'), { size: 56, w: 600, col: C.sig });
+    for (let i = 0; i < 50; i++) person(130 + (i % 25) * 69, 760 + Math.floor(i / 25) * 140, 110, t, i, patient, i < 36 ? rise(t, c.S.c12_1 + 1 + i * .03) : 0);
+    groundLine(96, 1830, 766, 4); groundLine(96, 1830, 906, 4);
+  } else if (t < three) { // the biggest problem and its root cause
+    T('Nuestro mayor problema', 122, 250, t, two, { size: 64, w: 600, track: -2 });
+    T('BMI sin dato', 124, 340, t, c.at('c12_2', 'bi-em-ai'), { size: 80, w: 600, track: -2 });
+    T('uno de muchos problemas…', 124, 450, t, c.at('c12_2', 'Pero era'), { size: 44, w: 400, col: C.mute });
+    const a = rise(t, c.at('c12_2', 'y todos'));
+    if (a > 0) {
+      g.save(); g.globalAlpha = a; g.strokeStyle = C.ink; g.lineWidth = LW; g.lineCap = 'round'; g.beginPath(); g.moveTo(500, 470); g.lineTo(500, 560); g.moveTo(480, 540); g.lineTo(500, 562); g.lineTo(520, 540); g.stroke(); g.restore();
+      T('…que venían de uno solo', 124, 620, t, c.at('c12_2', 'y todos'), { size: 44, w: 400, col: C.mute });
+      T('un conjunto de datos muy desequilibrado', 124, 720, t, c.at('c12_2', 'un conjunto'), { size: 64, w: 600, track: -2, col: C.sig });
+      T('pocas muestras  ·  muy pocos casos positivos', 124, 800, t, c.at('c12_2', 'con pocas'), { size: 44, w: 500 });
+      T('5110 pacientes  ·  249 ictus (≈ 5 %)', 124, 870, t, c.at('c12_2', 'con pocas') + .5, { size: 36, w: 400, col: C.mute });
+    }
+  } else if (t < end) {   // the lesson
+    T('Lo que aprendimos', 122, 250, t, three, { size: 64, w: 600, track: -2 });
+    const strike = c.at('c12_3', 'pero debimos'), s = ss(seg(t, strike - .2, strike + .3));
+    T('class weight', 124, 400, t, c.at('c12_3', 'clas'), { size: 100, w: 600, track: -3, col: mix(C.ink, C.mute, s), big: true });
+    if (s > 0) { g.save(); g.strokeStyle = mix(C.ink, C.mute, s); g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(112, 372); g.lineTo(112 + (width('class weight', 100, 600) - 8) * s, 366); g.stroke(); g.restore(); }
+    T('creímos que bastaba', 124, 460, t, c.at('c12_3', 'clas'), { size: 36, w: 400, col: C.mute });
+    T('datos sintéticos desde el principio', 124, 620, t, c.at('c12_3', 'datos sint'), { size: 72, w: 600, track: -2, col: C.sig });
+    T('una muestra más grande y más equilibrada', 124, 700, t, c.at('c12_3', 'para trabajar'), { size: 44, w: 500 });
+    T('«haber hecho caso al consejo del profesor»', 124, 790, t, c.at('c12_3', 'O sea'), { size: 40, w: 400, col: C.mute });
+  } else {                // thanks
+    T('Gracias por vuestra atención', 122, 300, t, c.S.c12_4, { size: 90, w: 600, track: -3, big: true });
+    T('¡Feliz Navidad!', 122, 430, t, c.at('c12_4', 'Feliz'), { size: 110, w: 600, track: -3, col: C.sig, big: true });
+    groundLine(96, 1830, 866, 4);   // the closed chain: the five patients, the team at both ends
+    for (let i = 0; i < 7; i++) {
+      const f = { x: 960 + (i - 3) * 171, gy: 840, S: 260 }, p = holding(crowdPose(i, t), i > 0, i < 6);
+      if (i === 0 || i === 6) { figure(f, p); face(f, p, i ? 1 : 0); } else figure({ ...f, ...patient }, p);
+    }
   }
-}, { lead: 1.0, tail: 3.0 });
+}, { lead: .8, gap: 1.0, tail: 3.0, extra: c => [{ t: .2, type: 'arrive' }, { t: c.S.c12_2, type: 'arrive' }, { t: c.S.c12_3, type: 'arrive' }, { t: c.S.c12_4, type: 'arrive' }] });
 
 // ---------- assembly ----------
-const CHAPTERS = { 0: CH0, 1: { ...CH1, draw: ch1 }, 2: CH2, 3: CH3, 4: CH4, 5: CH5, 6: CH6, 7: CH7, 8: CH8, 9: CH9, 10: CH10, 11: CH11, 12: CH12 };
+const CHAPTERS = { 0: CH0, 11: CH11, 13: CH13, 14: CH14, 1: { ...CH1, draw: ch1 }, 2: CH2, 3: CH3, 4: CH4, 5: CH5, 6: CH6, 7: CH7, 8: CH8, 9: CH9, 10: CH10, 12: CH12 };
+const ORDER = [0, 11, 13, 14, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12];   // intro · how we work · stacks · the problem · decisions · app · conclusion
 const ONLY = QS.get('ch');
-const LIST = ONLY ? [ONLY] : Object.keys(CHAPTERS).sort((a, b) => a - b);
+const LIST = ONLY ? [ONLY] : ORDER;
 let t0 = 0; const PLAN = LIST.map(k => { const c = CHAPTERS[k], p = { k, c, t0 }; t0 += c.dur; return p; });
 window.DUR = +t0.toFixed(3);
 window.EV = PLAN.map(p => ({ t: +p.t0.toFixed(3), type: 'chapter', dur: p.c.dur, ch: +p.k }));

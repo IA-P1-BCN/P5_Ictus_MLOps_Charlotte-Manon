@@ -108,10 +108,10 @@ line('c8_g', 'Y aquí, en gráficos, cada métrica compara los cinco modelos de 
 line('c8_d', 'Y aquí, Optuna, treinta tráials, cada uno es un ran.', 'Y aquí, Optuna: 30 trials, cada uno es un run.')
 
 # chapter 9 (figures: reports/final_test.md, README "Choosing the final model", reports/feature_importance.md on PR #160)
-line('c9_1', 'Última decisión: con qué modelo nos quedamos. La regla, escrita: el mejor ri-cól en validéishon entre los modelos con prisíshon mínima del quince por ciento, y el a u ce pe erre como desempate.',
-     'Última decisión: con qué modelo nos quedamos.', 'La regla, escrita: el mejor recall en validation', 'entre los modelos con precision mínima del 15 %, y el AUC-PR como desempate.')
-line('c9_2', 'Gana la regresión logística, con clas uéit y umbral cero coma cincuenta y cuatro: ri-cól ochenta en validéishon, por solo dos pacientes de ventaja.',
-     'Gana la regresión logística, con class weight y umbral 0,54:', 'recall 80 % en validation, por solo 2 pacientes de ventaja.')
+line('c9_1', 'Última decisión: con qué modelo nos quedamos. Para ganar, la prisíshon tiene que ser de al menos el quince por ciento; después, gana el mejor ri-cól; y como desempate, el a u ce pe erre.',
+     'Última decisión: con qué modelo nos quedamos.', 'Para ganar, la precision tiene que ser de al menos el 15 %;', 'después, gana el mejor recall;', 'y como desempate, el AUC-PR.')
+line('c9_2', 'Gana la regresión logística, con clas uéit y umbral cero coma cincuenta y cuatro: ri-cól ochenta por ciento en validéishon.',
+     'Gana la regresión logística, con class weight y umbral 0,54:', 'recall 80 % en validation.')
 line('c9_3', 'Solo entonces abrimos el test, una sola vez.')
 line('c9_4', 'Resultado: ri-cól setenta y dos por ciento, prisíshon trece coma siete, efe uno cero coma doscientos treinta y uno, a u ce roc cero coma ochocientos ocho.',
      'Resultado: recall 72 %, precision 13,7 %,', 'F1 0,231, AUC-ROC 0,808.')
@@ -119,8 +119,10 @@ line('c9_5', 'La prisíshon queda por debajo de nuestro suelo del quince: unas s
      'La precision queda por debajo de nuestro suelo del 15 %:', 'unas 6 de cada 7 alertas son falsas.')
 line('c9_6', 'De los cincuenta ictus del test, detectamos treinta y seis y se nos escapan catorce. Y doscientas veintiséis personas sanas reciben una falsa alarma.',
      'De los 50 ictus del test, detectamos 36 y se nos escapan 14.', 'Y 226 personas sanas reciben una falsa alarma.')
-line('c9_7', 'La brecha entre train y test es de once coma dos puntos, más de cinco, así que lo decimos en voz alta. Entre train y validéishon era de tres, y con cincuenta ictus el intervalo del ri-cól va de cincuenta y ocho a ochenta y tres. No tocamos ni el modelo ni el umbral.',
-     'La brecha entre train y test es de 11,2 puntos, más de 5, y lo decimos en voz alta.', 'Entre train y validation era de 3,', 'y con 50 ictus el intervalo del recall va de 58 a 83 %.', 'No tocamos ni el modelo ni el umbral.')
+line('c9_7', 'La brecha entre train y test es de once coma dos puntos, más de cinco, así que lo decimos en voz alta. Entre train y validéishon era de tres.',
+     'La brecha entre train y test es de 11,2 puntos, más de 5, y lo decimos en voz alta.', 'Entre train y validation era de 3.')
+line('c9_7b', '¿Por qué baja? Primero, son solo cincuenta ictus: cada paciente mueve el ri-cól dos puntos, y el intervalo, de cincuenta y ocho a ochenta y tres, todavía incluye el ochenta de validéishon. Segundo, elegimos el modelo y el umbral en validéishon, así que esas cifras eran algo optimistas. No tocamos ni el modelo ni el umbral.',
+     '¿Por qué baja? Primero, son solo 50 ictus: cada paciente mueve el recall 2 puntos,', 'y el intervalo, de 58 a 83 %, todavía incluye el 80 de validation.', 'Segundo, elegimos el modelo y el umbral en validation, así que esas cifras eran algo optimistas.', 'No tocamos ni el modelo ni el umbral.')
 line('c9_8', '¿Qué variables pesan más? La edad, de lejos. Después el bi-em-ai, sobre todo por si falta o no, y el tipo de trabajo, probablemente por la edad.',
      '¿Qué variables pesan más? La edad, de lejos.', 'Después el BMI, sobre todo por si falta o no,', 'y el tipo de trabajo, probablemente por la edad.')
 line('c9_9', 'La hipertensión y la cardiopatía, que antes sí se relacionaban, aquí no aportan: la edad lleva gran parte de esa información, y con cincuenta ictus no concluimos que no importen.',
@@ -130,20 +132,28 @@ line('c10_1', 'Del modelo a la app. Un solo camino de priprósesin para entrenar
      'Del modelo a la app. Un solo camino de preprocessing para entrenar y para servir,', 'para que la app nunca transforme los datos de otra manera.')
 line('c10_2', 'La a pe i, hecha con fast a pe i, carga el mismo modelo que registramos en eme ele flou, guarda cada predicción en Postgres, y todo corre en dóker.',
      'La API, hecha con FastAPI, carga el mismo modelo que registramos en MLflow,', 'guarda cada predicción en PostgreSQL, y todo corre en Docker.')
-line('c10_3', 'La aplicación la veréis después, en directo.')
-# chapter 11
-line('c11_1', 'Cómo trabajamos. Un tablero Kanban, una rama por tarea, y un pul ricuést hacia dev que revisa la otra persona.',
-     'Cómo trabajamos. Un tablero Kanban, una rama por tarea,', 'y un pull request hacia dev que revisa la otra persona.')
+line('c10_3', 'Y ahora, veamos la aplicación en acción.')
+# chapter 11 (placed right after the project intro)
+line('c11_1', 'Antes de entrar en el problema, cómo trabajamos. Un tablero Kanban, una rama por tarea, y un pul ricuést hacia dev que revisa la otra persona.',
+     'Antes de entrar en el problema, cómo trabajamos.', 'Un tablero Kanban, una rama por tarea,', 'y un pull request hacia dev que revisa la otra persona.')
 line('c11_2', 'Los hallazgos de la revisión vuelven como incidencias. Cómits convencionales, una especificación por tarea, y los tests primero.',
      'Los hallazgos de la revisión vuelven como incidencias.', 'Commits convencionales, una especificación por tarea, y los tests primero.')
 line('c11_3', 'Antes de fusionar, el ce i ejecuta páitest y raf, y es obligatorio.', 'Antes de fusionar, el CI ejecuta pytest y ruff, y es obligatorio.')
-line('c11_4', 'Dóker compóus levanta cuatro servicios: Postgres, eme ele flou, la a pe i y strímlit, con las migraciones al arrancar.',
-     'Docker Compose levanta 4 servicios: Postgres, MLflow, la API y Streamlit,', 'con las migraciones al arrancar.')
-line('c11_5', 'Y la a pe i y la aplicación están desplegadas en rénder.', 'Y la API y la aplicación están desplegadas en Render.')
-# chapter 12
-line('c12_1', 'Esto clasifica a quién tuvo un ictus en este conjunto de datos. No demuestra quién lo tendrá.',
-     'Esto clasifica a quién tuvo un ictus en este conjunto de datos.', 'No demuestra quién lo tendrá.')
+# chapter 13: the stacks
+line('c13_1', 'Y con qué lo hicimos. Para los modelos, páizon con sái-kit lern, Kéras y Optuna.', 'Y con qué lo hicimos. Para los modelos,', 'Python con scikit-learn, Keras y Optuna.')
+line('c13_2', 'Los experimentos, en eme ele flou.', 'Los experimentos, en MLflow.')
+line('c13_3', 'Detrás, la a pe i de fast a pe i y una base de datos Postgres; delante, la aplicación en strímlit.',
+     'Detrás, la API de FastAPI y una base de datos PostgreSQL;', 'delante, la aplicación en Streamlit.')
+line('c13_4', 'Todo corre con dóker cómpous, y está desplegado en rénder.', 'Todo corre con Docker Compose, y está desplegado en Render.')
+# chapter 12: conclusion (result in plain words, biggest problem, lesson, closing)
+line('c12_1', 'En resumen: de cada cincuenta pacientes que tuvieron un ictus, el modelo detecta a treinta y seis. A cambio, unas seis de cada siete alertas son falsas.',
+     'En resumen: de cada 50 pacientes que tuvieron un ictus,', 'el modelo detecta a 36.', 'A cambio, unas 6 de cada 7 alertas son falsas.')
+line('c12_2', 'Nuestro mayor problema fue el bi-em-ai que faltaba. Pero era solo uno de los muchos problemas que encontramos, y todos venían de uno solo: un conjunto de datos muy desequilibrado, con pocas muestras y muy pocos casos positivos.',
+     'Nuestro mayor problema fue el BMI que faltaba.', 'Pero era solo uno de los muchos problemas que encontramos,', 'y todos venían de uno solo: un conjunto de datos muy desequilibrado,', 'con pocas muestras y muy pocos casos positivos.')
+line('c12_3', 'Lo que aprendimos: creímos haberlo resuelto con clas uéit, pero debimos arreglarlo desde el principio con datos sintéticos. O sea… haber hecho caso al consejo del profesor, para trabajar con una muestra más grande y más equilibrada.',
+     'Lo que aprendimos: creímos haberlo resuelto con class weight,', 'pero debimos arreglarlo desde el principio con datos sintéticos.', 'O sea… haber hecho caso al consejo del profesor,', 'para trabajar con una muestra más grande y más equilibrada.')
+line('c12_4', 'Gracias por vuestra atención. ¡Feliz Navidad!', 'Gracias por vuestra atención.', '¡Feliz Navidad!')
 
 os.makedirs(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'voice'), exist_ok=True)
-json.dump(L, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'voice', 'lines.json'), 'w'), ensure_ascii=False, indent=1)
+json.dump(L, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'voice', 'lines.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print(len(L), 'lines')
