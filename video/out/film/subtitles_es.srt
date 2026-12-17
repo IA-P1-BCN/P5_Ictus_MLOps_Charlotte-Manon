@@ -1,0 +1,527 @@
+1
+00:00:00,600 --> 00:00:04,390
+El hospital F5 ha recogido datos de salud de sus pacientes,
+
+2
+00:00:04,390 --> 00:00:06,939
+y sabe cuáles han sufrido un ictus.
+
+3
+00:00:07,089 --> 00:00:10,620
+Quiere un prototipo que, antes de la consulta con el médico,
+
+4
+00:00:10,620 --> 00:00:13,445
+reciba los datos de un paciente y lo clasifique:
+
+5
+00:00:13,445 --> 00:00:16,158
+¿se parece a quienes han tenido un ictus?
+
+6
+00:00:16,308 --> 00:00:21,127
+Para construirlo tenemos un conjunto de datos público, de Kaggle,
+
+7
+00:00:21,127 --> 00:00:22,835
+con 5110 pacientes.
+
+8
+00:00:22,985 --> 00:00:27,811
+De cada uno sabemos la edad, el género, la hipertensión, la cardiopatía,
+
+9
+00:00:27,811 --> 00:00:31,162
+la glucosa, el índice de masa corporal, el tabaco,
+
+10
+00:00:31,162 --> 00:00:34,679
+el trabajo, la residencia y si ha estado casado.
+
+11
+00:00:34,829 --> 00:00:38,115
+No diagnostica, ni predice quién tendrá un ictus.
+
+12
+00:00:38,115 --> 00:00:42,304
+Y para darlo por bueno, hay que medir bien su rendimiento.
+
+13
+00:00:42,454 --> 00:00:46,414
+Cien pacientes. Cinco tuvieron un ictus.
+
+14
+00:00:46,564 --> 00:00:51,395
+Un modelo que responde siempre «no» acierta el 95 % de las veces…
+
+15
+00:00:51,395 --> 00:00:54,371
+y no detecta a ninguno de los cinco.
+
+16
+00:00:54,521 --> 00:00:57,634
+Con ese problema empezamos, y estas son las decisiones
+
+17
+00:00:57,634 --> 00:01:00,182
+que teníamos que tomar para resolverlo.
+
+18
+00:01:03,359 --> 00:01:08,026
+Primera decisión: elegir bien la métrica, porque el accuracy engaña.
+
+19
+00:01:08,026 --> 00:01:10,706
+Nuestra métrica es el recall de la clase positiva:
+
+20
+00:01:10,706 --> 00:01:14,226
+de los que tuvieron un ictus, ¿a cuántos detectamos?
+
+21
+00:01:14,559 --> 00:01:18,009
+Con una condición: que la precision no se hunda.
+
+22
+00:01:21,470 --> 00:01:24,669
+Segunda decisión: separar antes de mirar nada.
+
+23
+00:01:24,819 --> 00:01:29,251
+60 / 20 / 20, stratified, seed 42.
+
+24
+00:01:29,401 --> 00:01:34,392
+En validation quedan unos 50 ictus: cada paciente mueve el recall 2 puntos,
+
+25
+00:01:34,392 --> 00:01:37,687
+así que desconfiamos de diferencias pequeñas.
+
+26
+00:01:37,837 --> 00:01:42,375
+El test se mira una vez, y el preprocessing se ajusta solo con train.
+
+27
+00:01:44,948 --> 00:01:48,878
+Con un 5 % de positivos, probamos cuatro cosas.
+
+28
+00:01:49,028 --> 00:01:53,183
+Sin tratar nada: recall 0, el modelo nunca dice «ictus».
+
+29
+00:01:53,333 --> 00:01:56,966
+Con class weight: recall 80 %, precision 14 %.
+
+30
+00:01:57,116 --> 00:01:59,945
+Solo moviendo el umbral: 78 %.
+
+31
+00:02:00,095 --> 00:02:06,075
+Class weight más umbral elegido en validation: recall 80 %, precision 15,6 %.
+
+32
+00:02:06,075 --> 00:02:08,860
+Nos quedamos con la combinación.
+
+33
+00:02:09,010 --> 00:02:13,503
+El coste: para detectar a 4 de cada 5, damos un false positive
+
+34
+00:02:13,503 --> 00:02:17,209
+a unas 20 personas sanas por cada 4 detectadas.
+
+35
+00:02:17,359 --> 00:02:22,479
+El suelo de precision del 15 % es una decisión del equipo, no médica,
+
+36
+00:02:22,479 --> 00:02:27,603
+y es sensible: subirlo unas centésimas baja el recall de 80 a 72.
+
+37
+00:02:27,753 --> 00:02:30,726
+Es una herramienta de apoyo, no un sustituto.
+
+38
+00:02:34,513 --> 00:02:38,755
+201 pacientes no tenían BMI, el 4 %.
+
+39
+00:02:38,905 --> 00:02:42,642
+Lo fácil era descartarlos. Pero miramos:
+
+40
+00:02:42,642 --> 00:02:48,267
+su tasa de ictus es del 19,9 %, contra 4,3 % en el resto.
+
+41
+00:02:48,417 --> 00:02:51,120
+Guardan 40 de los 249 ictus:
+
+42
+00:02:51,120 --> 00:02:55,765
+descartarlos era perder el 16 % de los casos.
+
+43
+00:02:55,915 --> 00:02:59,764
+Una advertencia honesta: el BMI vacío probablemente dice más
+
+44
+00:02:59,764 --> 00:03:03,014
+de cómo se recogió el dato que de la medicina.
+
+45
+00:03:03,164 --> 00:03:09,404
+Había que rellenar. Probamos 4 formas, con cross-validation solo sobre train:
+
+46
+00:03:09,404 --> 00:03:13,861
+mediana con BMI missing flag, KNN con BMI missing flag,
+
+47
+00:03:13,861 --> 00:03:18,618
+KNN sin BMI missing flag, mediana sin BMI missing flag.
+
+48
+00:03:18,768 --> 00:03:24,326
+En AUC-PR: mediana con BMI missing flag, 0,206;
+
+49
+00:03:24,326 --> 00:03:28,111
+KNN con BMI missing flag, 0,205;
+
+50
+00:03:28,111 --> 00:03:32,668
+las dos sin BMI missing flag, 0,181.
+
+51
+00:03:32,818 --> 00:03:38,102
+El KNN no aporta nada sobre la mediana. El BMI missing flag sí:
+
+52
+00:03:38,102 --> 00:03:43,770
+suma 2,5 centésimas y mejora en los 5 folds, con margen pequeño.
+
+53
+00:03:43,920 --> 00:03:47,841
+La regla estaba fijada antes de correr nada: la opción compleja
+
+54
+00:03:47,841 --> 00:03:51,751
+solo gana si su mejora media supera la standard deviation.
+
+55
+00:03:51,901 --> 00:03:55,189
+Ganó la mediana más la columna «BMI missing».
+
+56
+00:03:57,991 --> 00:04:01,318
+Antes, qué variables se relacionan con el ictus.
+
+57
+00:04:01,318 --> 00:04:05,638
+Lo miramos solo sobre train, para no filtrar nada al test.
+
+58
+00:04:05,788 --> 00:04:10,642
+La edad, la primera: 142 de los 149 ictus de train
+
+59
+00:04:10,642 --> 00:04:12,980
+tienen 50 años o más.
+
+60
+00:04:13,130 --> 00:04:18,652
+Después, la cardiopatía: 17 % de ictus, frente a 4 sin ella.
+
+61
+00:04:18,802 --> 00:04:24,502
+La hipertensión: 14 frente a 4. Y la glucosa, más débil.
+
+62
+00:04:24,652 --> 00:04:28,677
+Tres decisiones más. La glucosa tiene two peaks:
+
+63
+00:04:28,677 --> 00:04:33,169
+añadimos una marca desde 126, umbral clínico fijo.
+
+64
+00:04:33,319 --> 00:04:36,533
+Y el género: un solo paciente figura como «Other».
+
+65
+00:04:36,533 --> 00:04:40,904
+Con una sola fila el modelo no puede aprender nada de esa categoría,
+
+66
+00:04:40,904 --> 00:04:43,411
+así que lo apartamos del entrenamiento,
+
+67
+00:04:43,411 --> 00:04:46,796
+y la app sigue funcionando si llega un caso así.
+
+68
+00:04:46,946 --> 00:04:51,120
+Y el tabaco: un 30 % de los pacientes figura como «Unknown»,
+
+69
+00:04:51,120 --> 00:04:55,641
+es decir, no sabemos si fuman. Lo dejamos como una categoría más,
+
+70
+00:04:55,641 --> 00:04:58,236
+porque no significa «nunca fumó».
+
+71
+00:05:00,600 --> 00:05:06,827
+La red neuronal tiene dos dense layers, 64 y 32, con Dropout, regularización L2
+
+72
+00:05:06,827 --> 00:05:10,990
+y early stopping, que restaura los mejores pesos.
+
+73
+00:05:11,140 --> 00:05:15,113
+Las learning curves muestran el problema que queremos controlar:
+
+74
+00:05:15,113 --> 00:05:19,137
+en train la AUC-PR sigue subiendo y en validation se aplana.
+
+75
+00:05:19,287 --> 00:05:25,589
+Dropout y L2 dan la mejor validation, 0,244 frente a 0,215 sin ellos,
+
+76
+00:05:25,589 --> 00:05:32,008
+pero no cierran el gap: sigue por encima de 5 puntos, y lo decimos.
+
+77
+00:05:32,158 --> 00:05:35,493
+Luego buscamos con Optuna: units, dropout, L2,
+
+78
+00:05:35,493 --> 00:05:38,330
+tasa de aprendizaje y class weight.
+
+79
+00:05:38,480 --> 00:05:42,979
+30 trials, 17 terminadas, 13 pruned por la mediana.
+
+80
+00:05:43,129 --> 00:05:50,717
+La mejor llegó a 0,247 de AUC-PR; la red neuronal sin ajustar, 0,244,
+
+81
+00:05:50,717 --> 00:05:53,216
+con el mismo recall.
+
+82
+00:05:53,366 --> 00:05:59,625
+No hay ganancia más allá del ruido. Lo contamos así, y no ajustamos contra el test.
+
+83
+00:06:03,209 --> 00:06:06,156
+Entrenamos 5 modelos con las mismas métricas:
+
+84
+00:06:06,156 --> 00:06:08,645
+regresión logística, nuestro baseline,
+
+85
+00:06:08,645 --> 00:06:13,530
+random forest y 3 redes neuronales que cambian una sola cosa cada vez.
+
+86
+00:06:13,680 --> 00:06:18,759
+El random forest hace overfitting: su recall es 24 puntos mayor en train
+
+87
+00:06:18,759 --> 00:06:21,811
+que en validation; nuestro límite es 5.
+
+88
+00:06:21,961 --> 00:06:26,658
+El class weight empeora la red neuronal; Dropout y L2 la mejoran.
+
+89
+00:06:26,808 --> 00:06:32,049
+Otro dato incómodo: el recall se mueve 8 o 9 puntos de un fold a otro.
+
+90
+00:06:32,049 --> 00:06:36,317
+Con 50 ictus no declaramos un campeón por una décima.
+
+91
+00:06:43,239 --> 00:06:46,903
+Aquí veis todos nuestros runs, en el experimento ictus.
+
+92
+00:06:51,065 --> 00:06:55,526
+Aquí, las mismas métricas, con los mismos nombres, en cada run.
+
+93
+00:06:58,891 --> 00:07:01,824
+Aquí comparamos los 5 modelos lado a lado.
+
+94
+00:07:06,717 --> 00:07:11,658
+Y aquí, en gráficos, cada métrica compara los 5 modelos de un vistazo.
+
+95
+00:07:14,543 --> 00:07:18,496
+Y aquí, Optuna: 30 trials, cada uno es un run.
+
+96
+00:07:21,470 --> 00:07:24,930
+Última decisión: con qué modelo nos quedamos.
+
+97
+00:07:24,930 --> 00:07:28,622
+La regla, escrita: el mejor recall en validation
+
+98
+00:07:28,622 --> 00:07:34,767
+entre los modelos con precision mínima del 15 %, y el AUC-PR como desempate.
+
+99
+00:07:34,917 --> 00:07:39,577
+Gana la regresión logística, con class weight y umbral 0,54:
+
+100
+00:07:39,577 --> 00:07:44,461
+recall 80 % en validation, por solo 2 pacientes de ventaja.
+
+101
+00:07:44,611 --> 00:07:47,801
+Solo entonces abrimos el test, una sola vez.
+
+102
+00:07:47,951 --> 00:07:54,432
+Resultado: recall 72 %, precision 13,7 %,
+
+103
+00:07:54,432 --> 00:07:58,527
+F1 0,231, AUC-ROC 0,808.
+
+104
+00:07:58,677 --> 00:08:02,274
+La precision queda por debajo de nuestro suelo del 15 %:
+
+105
+00:08:02,274 --> 00:08:04,887
+unas 6 de cada 7 alertas son falsas.
+
+106
+00:08:05,037 --> 00:08:10,656
+De los 50 ictus del test, detectamos 36 y se nos escapan 14.
+
+107
+00:08:10,656 --> 00:08:15,265
+Y 226 personas sanas reciben una falsa alarma.
+
+108
+00:08:15,415 --> 00:08:22,323
+La brecha entre train y test es de 11,2 puntos, más de 5, y lo decimos en voz alta.
+
+109
+00:08:22,323 --> 00:08:25,152
+Entre train y validation era de 3,
+
+110
+00:08:25,152 --> 00:08:29,730
+y con 50 ictus el intervalo del recall va de 58 a 83 %.
+
+111
+00:08:29,730 --> 00:08:33,110
+No tocamos ni el modelo ni el umbral.
+
+112
+00:08:33,260 --> 00:08:36,746
+¿Qué variables pesan más? La edad, de lejos.
+
+113
+00:08:36,746 --> 00:08:40,311
+Después el BMI, sobre todo por si falta o no,
+
+114
+00:08:40,311 --> 00:08:44,414
+y el tipo de trabajo, probablemente por la edad.
+
+115
+00:08:44,564 --> 00:08:49,564
+La hipertensión y la cardiopatía, que antes sí se relacionaban, aquí no aportan:
+
+116
+00:08:49,564 --> 00:08:52,314
+la edad lleva gran parte de esa información,
+
+117
+00:08:52,314 --> 00:08:55,427
+y con 50 ictus no concluimos que no importen.
+
+118
+00:08:57,991 --> 00:09:02,933
+Del modelo a la app. Un solo camino de preprocessing para entrenar y para servir,
+
+119
+00:09:02,933 --> 00:09:06,772
+para que la app nunca transforme los datos de otra manera.
+
+120
+00:09:06,922 --> 00:09:11,897
+La API, hecha con FastAPI, carga el mismo modelo que registramos en MLflow,
+
+121
+00:09:11,897 --> 00:09:16,243
+guarda cada predicción en PostgreSQL, y todo corre en Docker.
+
+122
+00:09:16,393 --> 00:09:19,417
+La aplicación la veréis después, en directo.
+
+123
+00:09:21,470 --> 00:09:25,253
+Cómo trabajamos. Un tablero Kanban, una rama por tarea,
+
+124
+00:09:25,253 --> 00:09:29,336
+y un pull request hacia dev que revisa la otra persona.
+
+125
+00:09:29,486 --> 00:09:33,067
+Los hallazgos de la revisión vuelven como incidencias.
+
+126
+00:09:33,067 --> 00:09:38,275
+Commits convencionales, una especificación por tarea, y los tests primero.
+
+127
+00:09:38,425 --> 00:09:43,427
+Antes de fusionar, el CI ejecuta pytest y ruff, y es obligatorio.
+
+128
+00:09:43,577 --> 00:09:49,050
+Docker Compose levanta 4 servicios: Postgres, MLflow, la API y Streamlit,
+
+129
+00:09:49,050 --> 00:09:51,750
+con las migraciones al arrancar.
+
+130
+00:09:51,900 --> 00:09:55,459
+Y la API y la aplicación están desplegadas en Render.
+
+131
+00:09:58,391 --> 00:10:02,757
+Esto clasifica a quién tuvo un ictus en este conjunto de datos.
+
+132
+00:10:02,757 --> 00:10:05,067
+No demuestra quién lo tendrá.
