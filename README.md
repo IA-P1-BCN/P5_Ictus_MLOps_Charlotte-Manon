@@ -80,10 +80,18 @@ If it is missing, the code stops with a message that gives this path and the dat
 App Control), run the `uv` commands of this README in a container instead. From the project root, with the
 stack up (the network is called `<project folder name in lower case>_default`, see `docker network ls`):
 
+In Git Bash (the shell used in the clean-clone test):
+
 ```bash
-docker run --rm --network <network> -v "$PWD:/work" -v ictus_venv:/venv -w /work/back \
+docker run --rm --network <network> -v "${PWD}:/work" -v ictus_venv:/venv -w /work/back \
   -e UV_PROJECT_ENVIRONMENT=/venv -e MLFLOW_TRACKING_URI=http://mlflow:5000 \
   ghcr.io/astral-sh/uv:python3.12-bookworm uv run python -m ictus.split   # any command of this README
+```
+
+In PowerShell, the same command on one line (the line continuation is a backtick there, and `$PWD:` would be read as a scoped variable, hence the braces):
+
+```powershell
+docker run --rm --network <network> -v "${PWD}:/work" -v ictus_venv:/venv -w /work/back -e UV_PROJECT_ENVIRONMENT=/venv -e MLFLOW_TRACKING_URI=http://mlflow:5000 ghcr.io/astral-sh/uv:python3.12-bookworm uv run python -m ictus.split
 ```
 
 Inside the network MLflow is `http://mlflow:5000`, not `localhost:5001`. This path was tested end to end
@@ -154,8 +162,9 @@ uv run python -c "import mlflow; print(mlflow.register_model('runs:/<RUN_ID>/mod
 
 The first registration is version 1, which is what `MLFLOW_MODEL_URI=models:/ictus/1` in `.env.example`
 expects. If the version printed is another number, set `MLFLOW_MODEL_URI=models:/ictus/<version>` in `.env`.
-Then restart the API so it loads the model: `docker compose restart api` (from the root; `up -d api` does
-nothing when the container is already running, and the API only reads the registry at startup). Check
+Then recreate the API so it loads the model: `docker compose up -d --force-recreate api` (from the root).
+`restart` is not enough: the container keeps the `MLFLOW_MODEL_URI` it was created with, and plain `up -d api`
+does nothing when only the registry changed, while the API only reads the registry at startup. Check
 `curl http://localhost:8000/model-info` returns the run id you registered.
 
 ## Run the whole stack with Docker
