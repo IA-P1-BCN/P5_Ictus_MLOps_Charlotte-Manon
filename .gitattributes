@@ -1,0 +1,4 @@
+# Files run inside Linux containers must keep LF endings, even on a Windows clone
+# (core.autocrlf=true would turn the shebang into "/bin/sh^M: bad interpreter").
+*.sh        text eol=lf
+Dockerfile* text eol=lf
