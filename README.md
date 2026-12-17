@@ -15,8 +15,10 @@ Assignment: [`briefing.md`](briefing.md) (Spanish). Team decisions: [`docs/DECIS
 Done: repo and board, short EDA, preprocessing pipeline, baselines, Keras network, five-plus MLflow runs,
 the written selection rule, the single test evaluation, model package and registry, FastAPI `/predict`
 backed by the registered model, Streamlit form, PostgreSQL storage of every prediction, Docker stack, feature importance.
-Deployed on Render ([public app](https://ictus-app-663i.onrender.com)). Still to come:
-clean-clone test and demo rehearsal. The plan is on the
+Deployed on Render ([public app](https://ictus-app-663i.onrender.com)). Clean-clone test (T35) done
+on 2026-12-17: a fresh clone reached a stored prediction; the gaps found are fixed in this README, except
+the Windows line-ending bug of the Postgres init script (point #171). Still to come: demo rehearsal.
+The plan is on the
 [board](https://github.com/orgs/IA-P1-BCN/projects/78).
 
 ## Contents
@@ -55,7 +57,8 @@ The CSV is not in the repository (`data/` is git-ignored, never commit it). Get 
 
 - **By hand:** sign in to Kaggle, open the dataset page above, click *Download* and unzip
   `healthcare-dataset-stroke-data.csv`.
-- **With the Kaggle CLI** (needs a Kaggle API token in `~/.kaggle/kaggle.json`):
+- **With the Kaggle CLI** (needs a Kaggle API token: Kaggle > *Settings* > *API* > *Create New Token*
+  downloads `kaggle.json`; save it as `~/.kaggle/kaggle.json`, `%USERPROFILE%\.kaggle\kaggle.json` on Windows):
 
   ```bash
   mkdir -p data
@@ -68,7 +71,23 @@ If it is missing, the code stops with a message that gives this path and the dat
 ## Requirements
 
 - [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you; the project pins `>=3.12,<3.13`).
-- Docker (with Compose) for the full stack.
+  Install it with `curl -LsSf https://astral.sh/uv/install.sh | sh` (macOS/Linux) or
+  `powershell -c "irm https://astral.sh/uv/install.ps1 | iex"` (Windows).
+- Docker (with Compose) for the full stack, with about 10 GB of free disk: if the drive fills up, Docker
+  Desktop turns read-only and crashes ("read-only file system").
+
+**If Windows blocks local Python** ("Application Control policy has blocked this file", seen with Smart
+App Control), run the `uv` commands of this README in a container instead. From the project root, with the
+stack up (the network is called `<project folder name in lower case>_default`, see `docker network ls`):
+
+```bash
+docker run --rm --network <network> -v "$PWD:/work" -v ictus_venv:/venv -w /work/back \
+  -e UV_PROJECT_ENVIRONMENT=/venv -e MLFLOW_TRACKING_URI=http://mlflow:5000 \
+  ghcr.io/astral-sh/uv:python3.12-bookworm uv run python -m ictus.split   # any command of this README
+```
+
+Inside the network MLflow is `http://mlflow:5000`, not `localhost:5001`. This path was tested end to end
+(split, runs, Optuna, selection, final test, register).
 
 ## Install
 
@@ -135,7 +154,8 @@ uv run python -c "import mlflow; print(mlflow.register_model('runs:/<RUN_ID>/mod
 
 The first registration is version 1, which is what `MLFLOW_MODEL_URI=models:/ictus/1` in `.env.example`
 expects. If the version printed is another number, set `MLFLOW_MODEL_URI=models:/ictus/<version>` in `.env`.
-Then reload the API: `docker compose up -d api` (from the root), and check
+Then restart the API so it loads the model: `docker compose restart api` (from the root; `up -d api` does
+nothing when the container is already running, and the API only reads the registry at startup). Check
 `curl http://localhost:8000/model-info` returns the run id you registered.
 
 ## Run the whole stack with Docker
