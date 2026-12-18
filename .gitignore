@@ -12,8 +12,18 @@ __pycache__/
 # Data and artefacts
 data/
 mlruns/
+back/models/
 mlflow.db
 
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# Rendered video, voice and temp files (lemo-opuscar output)
+!video/out/
+video/out/*
+!video/out/film/
+video/out/film/render/
+video/out/film/voice/.cache/
+video/out/film/film.mp4
+video/out/film/ch*.mp4

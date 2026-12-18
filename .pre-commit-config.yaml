@@ -1,0 +1,16 @@
+# One-time setup per clone: `cd back && uv run pre-commit install`.
+# The ruff rev must equal the ruff version in back/uv.lock (tests/test_ci.py checks it).
+repos:
+  - repo: https://github.com/kynan/nbstripout
+    rev: 0.9.2
+    hooks:
+      - id: nbstripout
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      # `files` keeps ruff on back/, where its config lives (back/pyproject.toml), not on notebooks.
+      - id: ruff-check
+        files: ^back/
+      - id: ruff-format
+        files: ^back/

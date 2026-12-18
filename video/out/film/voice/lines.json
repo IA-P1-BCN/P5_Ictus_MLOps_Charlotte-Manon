@@ -1,0 +1,626 @@
+[
+ {
+  "id": "c0_i1",
+  "text": "El hospital efe cinco ha recogido datos de salud de sus pacientes, y sabe cuáles han sufrido un ictus.",
+  "sub": [
+   "El hospital F5 ha recogido datos de salud de sus pacientes,",
+   "y sabe cuáles han sufrido un ictus."
+  ]
+ },
+ {
+  "id": "c0_i2",
+  "text": "Quiere un prototipo que, antes de la consulta con el médico, reciba los datos de un paciente y lo clasifique: ¿se parece a quienes han tenido un ictus?",
+  "sub": [
+   "Quiere un prototipo que, antes de la consulta con el médico,",
+   "reciba los datos de un paciente y lo clasifique:",
+   "¿se parece a quienes han tenido un ictus?"
+  ]
+ },
+ {
+  "id": "c0_i3",
+  "text": "Para construirlo tenemos un conjunto de datos público, de Káguel, con cinco mil ciento diez pacientes.",
+  "sub": [
+   "Para construirlo tenemos un conjunto de datos público, de Kaggle,",
+   "con 5110 pacientes."
+  ]
+ },
+ {
+  "id": "c0_i4",
+  "text": "De cada uno sabemos la edad, el género, la hipertensión, la cardiopatía, la glucosa, el índice de masa corporal, el tabaco, el trabajo, la residencia y si ha estado casado.",
+  "sub": [
+   "De cada uno sabemos la edad, el género, la hipertensión, la cardiopatía,",
+   "la glucosa, el índice de masa corporal, el tabaco,",
+   "el trabajo, la residencia y si ha estado casado."
+  ]
+ },
+ {
+  "id": "c0_i5",
+  "text": "No diagnostica, ni predice quién tendrá un ictus. Y para darlo por bueno, hay que medir bien su rendimiento.",
+  "sub": [
+   "No diagnostica, ni predice quién tendrá un ictus.",
+   "Y para darlo por bueno, hay que medir bien su rendimiento."
+  ]
+ },
+ {
+  "id": "c0_1",
+  "text": "Cien pacientes. Cinco tuvieron un ictus.",
+  "sub": [
+   "Cien pacientes. Cinco tuvieron un ictus."
+  ]
+ },
+ {
+  "id": "c0_2",
+  "text": "Un modelo que responde siempre 'no' acierta el noventa y cinco por ciento de las veces… y no detecta a ninguno de los cinco.",
+  "sub": [
+   "Un modelo que responde siempre «no» acierta el 95 % de las veces…",
+   "y no detecta a ninguno de los cinco."
+  ]
+ },
+ {
+  "id": "c0_3",
+  "text": "Con ese problema empezamos, y estas son las decisiones que teníamos que tomar para resolverlo.",
+  "sub": [
+   "Con ese problema empezamos, y estas son las decisiones",
+   "que teníamos que tomar para resolverlo."
+  ]
+ },
+ {
+  "id": "c1_1",
+  "text": "Primera decisión: elegir bien la métrica, porque el ákiurasi, engaña.",
+  "sub": [
+   "Primera decisión: elegir bien la métrica, porque el accuracy engaña."
+  ]
+ },
+ {
+  "id": "c1_2",
+  "text": "Nuestra métrica es el ri-cól de la clase positiva: de los que tuvieron un ictus, ¿a cuántos detectamos?",
+  "sub": [
+   "Nuestra métrica es el recall de la clase positiva: de los que tuvieron un ictus, ¿a cuántos detectamos?"
+  ],
+  "asr": "Nuestra métrica es el recal de la clase positiva: de los que tuvieron un ictus, ¿a cuántos detectamos?"
+ },
+ {
+  "id": "c1_3",
+  "text": "Con una condición: que la prisíshon no se hunda.",
+  "sub": [
+   "Con una condición: que la precision no se hunda."
+  ]
+ },
+ {
+  "id": "c2_1",
+  "text": "Segunda decisión: separar antes de mirar nada.",
+  "sub": [
+   "Segunda decisión: separar antes de mirar nada."
+  ]
+ },
+ {
+  "id": "c2_2",
+  "text": "Sesenta, veinte, veinte, estrátifaid, sid cuarenta y dos.",
+  "sub": [
+   "60 / 20 / 20, stratified, seed 42."
+  ]
+ },
+ {
+  "id": "c2_3",
+  "text": "En validéishon quedan unos cincuenta ictus: cada paciente mueve el ri-cól dos puntos, así que desconfiamos de diferencias pequeñas.",
+  "sub": [
+   "En validation quedan unos 50 ictus: cada paciente mueve el recall 2 puntos,",
+   "así que desconfiamos de diferencias pequeñas."
+  ]
+ },
+ {
+  "id": "c2_4",
+  "text": "El test se mira una vez, y el priprósesin se ajusta solo con train.",
+  "sub": [
+   "El test se mira una vez, y el preprocessing se ajusta solo con train."
+  ]
+ },
+ {
+  "id": "c3_1",
+  "text": "Con un cinco por ciento de positivos, probamos cuatro cosas.",
+  "sub": [
+   "Con un 5 % de positivos, probamos cuatro cosas."
+  ]
+ },
+ {
+  "id": "c3_2",
+  "text": "Sin tratar nada: ri-cól cero, el modelo nunca dice ictus.",
+  "sub": [
+   "Sin tratar nada: recall 0, el modelo nunca dice «ictus»."
+  ]
+ },
+ {
+  "id": "c3_3",
+  "text": "Con clas uéit: ri-cól ochenta, prisíshon catorce.",
+  "sub": [
+   "Con class weight: recall 80 %, precision 14 %."
+  ]
+ },
+ {
+  "id": "c3_4",
+  "text": "Solo moviendo el umbral: setenta y ocho.",
+  "sub": [
+   "Solo moviendo el umbral: 78 %."
+  ]
+ },
+ {
+  "id": "c3_5",
+  "text": "Clas uéit más umbral elegido en validéishon: ri-cól ochenta, prisíshon quince coma seis. Nos quedamos con la combinación.",
+  "sub": [
+   "Class weight más umbral elegido en validation: recall 80 %, precision 15,6 %.",
+   "Nos quedamos con la combinación."
+  ]
+ },
+ {
+  "id": "c3_6",
+  "text": "El coste: para detectar a cuatro de cada cinco, damos un fols pósitiv a unas veinte personas sanas por cada cuatro detectadas.",
+  "sub": [
+   "El coste: para detectar a 4 de cada 5, damos un false positive",
+   "a unas 20 personas sanas por cada 4 detectadas."
+  ]
+ },
+ {
+  "id": "c3_7",
+  "text": "El suelo de prisíshon del quince por ciento es una decisión del equipo, no médica, y es sensible: subirlo unas centésimas baja el ri-cól de ochenta a setenta y dos.",
+  "sub": [
+   "El suelo de precision del 15 % es una decisión del equipo, no médica,",
+   "y es sensible: subirlo unas centésimas baja el recall de 80 a 72."
+  ]
+ },
+ {
+  "id": "c3_8",
+  "text": "Es una herramienta de apoyo, no un sustituto.",
+  "sub": [
+   "Es una herramienta de apoyo, no un sustituto."
+  ]
+ },
+ {
+  "id": "c4_1",
+  "text": "Doscientos un pacientes no tenían bi-em-ai, el cuatro por ciento.",
+  "sub": [
+   "201 pacientes no tenían BMI, el 4 %."
+  ]
+ },
+ {
+  "id": "c4_2",
+  "text": "Lo fácil era descartarlos. Pero miramos: su tasa de ictus es del diecinueve coma nueve por ciento, contra cuatro coma tres en el resto.",
+  "sub": [
+   "Lo fácil era descartarlos. Pero miramos:",
+   "su tasa de ictus es del 19,9 %, contra 4,3 % en el resto."
+  ]
+ },
+ {
+  "id": "c4_3",
+  "text": "Guardan cuarenta de los doscientos cuarenta y nueve ictus: descartarlos era perder el dieciséis por ciento de los casos.",
+  "sub": [
+   "Guardan 40 de los 249 ictus:",
+   "descartarlos era perder el 16 % de los casos."
+  ]
+ },
+ {
+  "id": "c4_9",
+  "text": "Una advertencia honesta: el bi-em-ai vacío probablemente dice más de cómo se recogió el dato que de la medicina.",
+  "sub": [
+   "Una advertencia honesta: el BMI vacío probablemente dice más",
+   "de cómo se recogió el dato que de la medicina."
+  ]
+ },
+ {
+  "id": "c4_4",
+  "text": "Había que rellenar. Probamos cuatro formas, con cros validéishon solo sobre train: mediana con bi-em-ai míssing flag, ka ene ene con bi-em-ai míssing flag, ka ene ene sin bi-em-ai míssing flag, mediana sin bi-em-ai míssing flag.",
+  "sub": [
+   "Había que rellenar. Probamos 4 formas, con cross-validation solo sobre train:",
+   "mediana con BMI missing flag, KNN con BMI missing flag,",
+   "KNN sin BMI missing flag, mediana sin BMI missing flag."
+  ]
+ },
+ {
+  "id": "c4_5",
+  "text": "En a u ce pe erre: mediana con bi-em-ai míssing flag, cero coma doscientos seis; ka ene ene con bi-em-ai míssing flag, cero coma doscientos cinco; las dos sin bi-em-ai míssing flag, cero coma ciento ochenta y uno.",
+  "sub": [
+   "En AUC-PR: mediana con BMI missing flag, 0,206;",
+   "KNN con BMI missing flag, 0,205;",
+   "las dos sin BMI missing flag, 0,181."
+  ]
+ },
+ {
+  "id": "c4_6",
+  "text": "El ka ene ene no aporta nada sobre la mediana. El bi-em-ai míssing flag, sí: suma dos centésimas y media, y mejora en los cinco fouls, con margen pequeño.",
+  "sub": [
+   "El KNN no aporta nada sobre la mediana. El BMI missing flag sí:",
+   "suma 2,5 centésimas y mejora en los 5 folds, con margen pequeño."
+  ]
+ },
+ {
+  "id": "c4_7",
+  "text": "La regla estaba fijada antes de correr nada: la opción compleja solo gana si su mejora media supera la estándar diviéishon.",
+  "sub": [
+   "La regla estaba fijada antes de correr nada: la opción compleja",
+   "solo gana si su mejora media supera la standard deviation."
+  ]
+ },
+ {
+  "id": "c4_8",
+  "text": "Ganó la mediana más la columna bi-em-ai, mísin.",
+  "sub": [
+   "Ganó la mediana más la columna «BMI missing»."
+  ]
+ },
+ {
+  "id": "c5_1",
+  "text": "Antes, qué variables se relacionan con el ictus. Lo miramos solo sobre train, para no filtrar nada al test.",
+  "sub": [
+   "Antes, qué variables se relacionan con el ictus.",
+   "Lo miramos solo sobre train, para no filtrar nada al test."
+  ]
+ },
+ {
+  "id": "c5_2",
+  "text": "La edad, la primera: ciento cuarenta y dos de los ciento cuarenta y nueve ictus de train tienen cincuenta años o más.",
+  "sub": [
+   "La edad, la primera: 142 de los 149 ictus de train",
+   "tienen 50 años o más."
+  ]
+ },
+ {
+  "id": "c5_3",
+  "text": "Después, la cardiopatía: diecisiete por ciento de ictus, frente a cuatro sin ella.",
+  "sub": [
+   "Después, la cardiopatía: 17 % de ictus, frente a 4 sin ella."
+  ]
+ },
+ {
+  "id": "c5_4",
+  "text": "La hipertensión: catorce frente a cuatro. Y la glucosa, más débil.",
+  "sub": [
+   "La hipertensión: 14 frente a 4. Y la glucosa, más débil."
+  ]
+ },
+ {
+  "id": "c5_5",
+  "text": "Tres decisiones más. La glucosa tiene tu píiks: añadimos una marca desde ciento veintiséis, umbral clínico fijo.",
+  "sub": [
+   "Tres decisiones más. La glucosa tiene two peaks:",
+   "añadimos una marca desde 126, umbral clínico fijo."
+  ]
+ },
+ {
+  "id": "c5_6",
+  "text": "Y el género: un solo paciente figura como áder. Con una sola fila el modelo no puede aprender nada de esa categoría, así que lo apartamos del entrenamiento, y la app sigue funcionando si llega un caso así.",
+  "sub": [
+   "Y el género: un solo paciente figura como «Other».",
+   "Con una sola fila el modelo no puede aprender nada de esa categoría,",
+   "así que lo apartamos del entrenamiento,",
+   "y la app sigue funcionando si llega un caso así."
+  ]
+ },
+ {
+  "id": "c5_7",
+  "text": "Y el tabaco: un treinta por ciento de los pacientes figura como annóun, es decir, no sabemos si fuman. Lo dejamos como una categoría más, porque no significa nunca fumó.",
+  "sub": [
+   "Y el tabaco: un 30 % de los pacientes figura como «Unknown»,",
+   "es decir, no sabemos si fuman. Lo dejamos como una categoría más,",
+   "porque no significa «nunca fumó»."
+  ]
+ },
+ {
+  "id": "c6_1",
+  "text": "La red neuronal tiene dos dens léiers, sesenta y cuatro y treinta y dos, con Dropout, regularización ele dos y érli estópin, que restaura los mejores pesos.",
+  "sub": [
+   "La red neuronal tiene dos dense layers, 64 y 32, con Dropout, regularización L2",
+   "y early stopping, que restaura los mejores pesos."
+  ]
+ },
+ {
+  "id": "c6_2",
+  "text": "Las learning curves muestran el problema que queremos controlar: en train la a u ce pe erre sigue subiendo y en validéishon se aplana.",
+  "sub": [
+   "Las learning curves muestran el problema que queremos controlar:",
+   "en train la AUC-PR sigue subiendo y en validation se aplana."
+  ]
+ },
+ {
+  "id": "c6_3",
+  "text": "Dropout y ele dos dan la mejor validéishon, cero coma doscientos cuarenta y cuatro frente a cero coma doscientos quince sin ellos, pero no cierran el gap: sigue por encima de cinco puntos, y lo decimos.",
+  "sub": [
+   "Dropout y L2 dan la mejor validation, 0,244 frente a 0,215 sin ellos,",
+   "pero no cierran el gap: sigue por encima de 5 puntos, y lo decimos."
+  ]
+ },
+ {
+  "id": "c6_4",
+  "text": "Luego buscamos con Optuna: iúnits, dropout, ele dos, tasa de aprendizaje y clas uéit.",
+  "sub": [
+   "Luego buscamos con Optuna: units, dropout, L2,",
+   "tasa de aprendizaje y class weight."
+  ]
+ },
+ {
+  "id": "c6_5",
+  "text": "Treinta tráials, diecisiete terminadas, trece prund por la mediana.",
+  "sub": [
+   "30 trials, 17 terminadas, 13 pruned por la mediana."
+  ]
+ },
+ {
+  "id": "c6_6",
+  "text": "La mejor llegó a cero coma doscientos cuarenta y siete de a u ce pe erre; la red neuronal sin ajustar, cero coma doscientos cuarenta y cuatro, con el mismo ri-cól.",
+  "sub": [
+   "La mejor llegó a 0,247 de AUC-PR; la red neuronal sin ajustar, 0,244,",
+   "con el mismo recall."
+  ]
+ },
+ {
+  "id": "c6_7",
+  "text": "No hay ganancia más allá del ruido. Lo contamos así, y no ajustamos contra el test.",
+  "sub": [
+   "No hay ganancia más allá del ruido. Lo contamos así, y no ajustamos contra el test."
+  ]
+ },
+ {
+  "id": "c7_1",
+  "text": "Entrenamos cinco modelos con las mismas métricas: regresión logística, nuestro béislain, rándom fórest y tres redes neuronales que cambian una sola cosa cada vez.",
+  "sub": [
+   "Entrenamos 5 modelos con las mismas métricas:",
+   "regresión logística, nuestro baseline,",
+   "random forest y 3 redes neuronales que cambian una sola cosa cada vez."
+  ]
+ },
+ {
+  "id": "c7_2",
+  "text": "El rándom fórest hace ouverfítin: su ri-cól es veinticuatro puntos mayor en train que en validéishon; nuestro límite es cinco.",
+  "sub": [
+   "El random forest hace overfitting: su recall es 24 puntos mayor en train",
+   "que en validation; nuestro límite es 5."
+  ]
+ },
+ {
+  "id": "c7_3",
+  "text": "El clas uéit empeora la red neuronal; Dropout y ele dos la mejoran.",
+  "sub": [
+   "El class weight empeora la red neuronal; Dropout y L2 la mejoran."
+  ]
+ },
+ {
+  "id": "c7_4",
+  "text": "Otro dato incómodo: el ri-cól se mueve ocho o nueve puntos de un fould a otro. Con cincuenta ictus no declaramos un campeón por una décima.",
+  "sub": [
+   "Otro dato incómodo: el recall se mueve 8 o 9 puntos de un fold a otro.",
+   "Con 50 ictus no declaramos un campeón por una décima."
+  ]
+ },
+ {
+  "id": "c8_a",
+  "text": "Aquí veis todos nuestros rans, en el experimento ictus.",
+  "sub": [
+   "Aquí veis todos nuestros runs, en el experimento ictus."
+  ]
+ },
+ {
+  "id": "c8_b",
+  "text": "Aquí, las mismas métricas, con los mismos nombres, en cada ran.",
+  "sub": [
+   "Aquí, las mismas métricas, con los mismos nombres, en cada run."
+  ]
+ },
+ {
+  "id": "c8_c",
+  "text": "Aquí comparamos los cinco modelos lado a lado.",
+  "sub": [
+   "Aquí comparamos los 5 modelos lado a lado."
+  ]
+ },
+ {
+  "id": "c8_g",
+  "text": "Y aquí, en gráficos, cada métrica compara los cinco modelos de un vistazo.",
+  "sub": [
+   "Y aquí, en gráficos, cada métrica compara los 5 modelos de un vistazo."
+  ]
+ },
+ {
+  "id": "c8_d",
+  "text": "Y aquí, Optuna, treinta tráials, cada uno es un ran.",
+  "sub": [
+   "Y aquí, Optuna: 30 trials, cada uno es un run."
+  ]
+ },
+ {
+  "id": "c9_1",
+  "text": "Última decisión: con qué modelo nos quedamos. Para ganar, la prisíshon tiene que ser de al menos el quince por ciento; después, gana el mejor ri-cól; y como desempate, el a u ce pe erre.",
+  "sub": [
+   "Última decisión: con qué modelo nos quedamos.",
+   "Para ganar, la precision tiene que ser de al menos el 15 %;",
+   "después, gana el mejor recall;",
+   "y como desempate, el AUC-PR."
+  ]
+ },
+ {
+  "id": "c9_2",
+  "text": "Gana la regresión logística, con clas uéit y umbral cero coma cincuenta y cuatro: ri-cól ochenta por ciento en validéishon.",
+  "sub": [
+   "Gana la regresión logística, con class weight y umbral 0,54:",
+   "recall 80 % en validation."
+  ]
+ },
+ {
+  "id": "c9_3",
+  "text": "Solo entonces abrimos el test, una sola vez.",
+  "sub": [
+   "Solo entonces abrimos el test, una sola vez."
+  ]
+ },
+ {
+  "id": "c9_4",
+  "text": "Resultado: ri-cól setenta y dos por ciento, prisíshon trece coma siete, efe uno cero coma doscientos treinta y uno, a u ce roc cero coma ochocientos ocho.",
+  "sub": [
+   "Resultado: recall 72 %, precision 13,7 %,",
+   "F1 0,231, AUC-ROC 0,808."
+  ]
+ },
+ {
+  "id": "c9_5",
+  "text": "La prisíshon queda por debajo de nuestro suelo del quince: unas seis de cada siete alertas son falsas.",
+  "sub": [
+   "La precision queda por debajo de nuestro suelo del 15 %:",
+   "unas 6 de cada 7 alertas son falsas."
+  ]
+ },
+ {
+  "id": "c9_6",
+  "text": "De los cincuenta ictus del test, detectamos treinta y seis y se nos escapan catorce. Y doscientas veintiséis personas sanas reciben una falsa alarma.",
+  "sub": [
+   "De los 50 ictus del test, detectamos 36 y se nos escapan 14.",
+   "Y 226 personas sanas reciben una falsa alarma."
+  ]
+ },
+ {
+  "id": "c9_7",
+  "text": "La brecha entre train y test es de once coma dos puntos, más de cinco, así que lo decimos en voz alta. Entre train y validéishon era de tres.",
+  "sub": [
+   "La brecha entre train y test es de 11,2 puntos, más de 5, y lo decimos en voz alta.",
+   "Entre train y validation era de 3."
+  ]
+ },
+ {
+  "id": "c9_7b",
+  "text": "¿Por qué baja? Primero, son solo cincuenta ictus: cada paciente mueve el ri-cól dos puntos, y el intervalo, de cincuenta y ocho a ochenta y tres, todavía incluye el ochenta de validéishon. Segundo, elegimos el modelo y el umbral en validéishon, así que esas cifras eran algo optimistas. No tocamos ni el modelo ni el umbral.",
+  "sub": [
+   "¿Por qué baja? Primero, son solo 50 ictus: cada paciente mueve el recall 2 puntos,",
+   "y el intervalo, de 58 a 83 %, todavía incluye el 80 de validation.",
+   "Segundo, elegimos el modelo y el umbral en validation, así que esas cifras eran algo optimistas.",
+   "No tocamos ni el modelo ni el umbral."
+  ]
+ },
+ {
+  "id": "c9_8",
+  "text": "¿Qué variables pesan más? La edad, de lejos. Después el bi-em-ai, sobre todo por si falta o no, y el tipo de trabajo, probablemente por la edad.",
+  "sub": [
+   "¿Qué variables pesan más? La edad, de lejos.",
+   "Después el BMI, sobre todo por si falta o no,",
+   "y el tipo de trabajo, probablemente por la edad."
+  ]
+ },
+ {
+  "id": "c9_9",
+  "text": "La hipertensión y la cardiopatía, que antes sí se relacionaban, aquí no aportan: la edad lleva gran parte de esa información, y con cincuenta ictus no concluimos que no importen.",
+  "sub": [
+   "La hipertensión y la cardiopatía, que antes sí se relacionaban, aquí no aportan:",
+   "la edad lleva gran parte de esa información,",
+   "y con 50 ictus no concluimos que no importen."
+  ]
+ },
+ {
+  "id": "c10_1",
+  "text": "Del modelo a la app. Un solo camino de priprósesin para entrenar y para servir, para que la app nunca transforme los datos de otra manera.",
+  "sub": [
+   "Del modelo a la app. Un solo camino de preprocessing para entrenar y para servir,",
+   "para que la app nunca transforme los datos de otra manera."
+  ]
+ },
+ {
+  "id": "c10_2",
+  "text": "La a pe i, hecha con fast a pe i, carga el mismo modelo que registramos en eme ele flou, guarda cada predicción en Postgres, y todo corre en dóker.",
+  "sub": [
+   "La API, hecha con FastAPI, carga el mismo modelo que registramos en MLflow,",
+   "guarda cada predicción en PostgreSQL, y todo corre en Docker."
+  ]
+ },
+ {
+  "id": "c10_3",
+  "text": "Y ahora, veamos la aplicación en acción.",
+  "sub": [
+   "Y ahora, veamos la aplicación en acción."
+  ]
+ },
+ {
+  "id": "c11_1",
+  "text": "Antes de entrar en el problema, cómo trabajamos. Un tablero Kanban, una rama por tarea, y un pul ricuést hacia dev que revisa la otra persona.",
+  "sub": [
+   "Antes de entrar en el problema, cómo trabajamos.",
+   "Un tablero Kanban, una rama por tarea,",
+   "y un pull request hacia dev que revisa la otra persona."
+  ]
+ },
+ {
+  "id": "c11_2",
+  "text": "Los hallazgos de la revisión vuelven como incidencias. Cómits convencionales, una especificación por tarea, y los tests primero.",
+  "sub": [
+   "Los hallazgos de la revisión vuelven como incidencias.",
+   "Commits convencionales, una especificación por tarea, y los tests primero."
+  ]
+ },
+ {
+  "id": "c11_3",
+  "text": "Antes de fusionar, el ce i ejecuta páitest y raf, y es obligatorio.",
+  "sub": [
+   "Antes de fusionar, el CI ejecuta pytest y ruff, y es obligatorio."
+  ]
+ },
+ {
+  "id": "c13_1",
+  "text": "Y con qué lo hicimos. Para los modelos, páizon con sái-kit lern, Kéras y Optuna.",
+  "sub": [
+   "Y con qué lo hicimos. Para los modelos,",
+   "Python con scikit-learn, Keras y Optuna."
+  ]
+ },
+ {
+  "id": "c13_2",
+  "text": "Los experimentos, en eme ele flou.",
+  "sub": [
+   "Los experimentos, en MLflow."
+  ]
+ },
+ {
+  "id": "c13_3",
+  "text": "Detrás, la a pe i de fast a pe i y una base de datos Postgres; delante, la aplicación en strímlit.",
+  "sub": [
+   "Detrás, la API de FastAPI y una base de datos PostgreSQL;",
+   "delante, la aplicación en Streamlit."
+  ]
+ },
+ {
+  "id": "c13_4",
+  "text": "Todo corre con dóker cómpous, y está desplegado en rénder.",
+  "sub": [
+   "Todo corre con Docker Compose, y está desplegado en Render."
+  ]
+ },
+ {
+  "id": "c12_1",
+  "text": "En resumen: de cada cincuenta pacientes que tuvieron un ictus, el modelo detecta a treinta y seis. A cambio, unas seis de cada siete alertas son falsas.",
+  "sub": [
+   "En resumen: de cada 50 pacientes que tuvieron un ictus,",
+   "el modelo detecta a 36.",
+   "A cambio, unas 6 de cada 7 alertas son falsas."
+  ]
+ },
+ {
+  "id": "c12_2",
+  "text": "Nuestro mayor problema fue el bi-em-ai que faltaba. Pero era solo uno de los muchos problemas que encontramos, y todos venían de uno solo: un conjunto de datos muy desequilibrado, con pocas muestras y muy pocos casos positivos.",
+  "sub": [
+   "Nuestro mayor problema fue el BMI que faltaba.",
+   "Pero era solo uno de los muchos problemas que encontramos,",
+   "y todos venían de uno solo: un conjunto de datos muy desequilibrado,",
+   "con pocas muestras y muy pocos casos positivos."
+  ]
+ },
+ {
+  "id": "c12_3",
+  "text": "Lo que aprendimos: creímos haberlo resuelto con clas uéit, pero debimos arreglarlo desde el principio con datos sintéticos. O sea… haber hecho caso al consejo del profesor, para trabajar con una muestra más grande y más equilibrada.",
+  "sub": [
+   "Lo que aprendimos: creímos haberlo resuelto con class weight,",
+   "pero debimos arreglarlo desde el principio con datos sintéticos.",
+   "O sea… haber hecho caso al consejo del profesor,",
+   "para trabajar con una muestra más grande y más equilibrada."
+  ]
+ },
+ {
+  "id": "c12_4",
+  "text": "Gracias por vuestra atención. ¡Feliz Navidad!",
+  "sub": [
+   "Gracias por vuestra atención.",
+   "¡Feliz Navidad!"
+  ]
+ }
+]
